@@ -1,7 +1,7 @@
 # Repository Traffic Dashboard
 
-**Last updated:** 2026-11-24T18:31:27Z
-**Days tracked:** 192 | **Download snapshots:** 827 (hourly)
+**Last updated:** 2026-12-02T12:07:19Z
+**Days tracked:** 193 | **Download snapshots:** 834 (hourly)
 
 ---
 
@@ -11,8 +11,8 @@
 
 | Metric | 14-Day Total | Unique |
 |--------|-------------|--------|
-| Page Views | 119 | 81 |
-| Git Clones | 263 | 112 |
+| Page Views | 107 | 72 |
+| Git Clones | 206 | 98 |
 
 > **Engagement:** 1.4 pages per visitor (14-day avg)
 
@@ -30,9 +30,9 @@
 
 ![Conversion](charts/conversion.png)
 
-> **14-day conversion:** 1113 of 81 visitors cloned or downloaded (**1374.0%**)
+> **14-day conversion:** 1108 of 72 visitors cloned or downloaded (**1538.8%**)
 >
-> Unique cloners: 112 | Release downloads: 1001
+> Unique cloners: 98 | Release downloads: 1010
 
 ---
 
@@ -42,9 +42,9 @@
 
 | Channel | Count |
 |---------|-------|
-| Zip Downloads | 1001 |
-| Git Clones (14-day) | 263 |
-| **Total Acquisitions** | **1264** |
+| Zip Downloads | 1010 |
+| Git Clones (14-day) | 206 |
+| **Total Acquisitions** | **1216** |
 
 ---
 
@@ -54,14 +54,12 @@
 
 | Source | Views | Unique |
 |--------|-------|--------|
-| github.com | 38 | 29 |
-| Google | 12 | 12 |
-| Bing | 3 | 3 |
-| realisticfarming.com | 3 | 3 |
-| kingmods.net | 2 | 2 |
-| ya.ru | 2 | 2 |
-| DuckDuckGo | 1 | 1 |
-| duck.ai | 1 | 1 |
+| github.com | 21 | 18 |
+| Google | 15 | 15 |
+| Bing | 4 | 4 |
+| kingmods.net | 4 | 4 |
+| realisticfarming.com | 3 | 2 |
+| Yahoo | 2 | 2 |
 | search.brave.com | 1 | 1 |
 | yandex.ru | 1 | 1 |
 
@@ -83,14 +81,16 @@
 
 | Page | Views | Unique |
 |------|-------|--------|
-| `/Realistic-Farming/FS25_WorkerCosts` | 77 | 63 |
-| `/Realistic-Farming/FS25_WorkerCosts/releases/tag/v2.3.0.1` | 23 | 21 |
-| `/Realistic-Farming/FS25_WorkerCosts/releases` | 8 | 8 |
-| `/Realistic-Farming/FS25_WorkerCosts/issues/54` | 6 | 6 |
-| `/Realistic-Farming/FS25_WorkerCosts/blob/main/icon.png` | 2 | 2 |
-| `/Realistic-Farming/FS25_WorkerCosts/blob/main/README.md` | 1 | 1 |
-| `/Realistic-Farming/FS25_WorkerCosts/issues/24` | 1 | 1 |
-| `/Realistic-Farming/FS25_WorkerCosts/pulls` | 1 | 1 |
+| `/Realistic-Farming/FS25_WorkerCosts` | 63 | 57 |
+| `/Realistic-Farming/FS25_WorkerCosts/releases/tag/v2.3.0.1` | 16 | 15 |
+| `/Realistic-Farming/FS25_WorkerCosts/releases` | 10 | 9 |
+| `/Realistic-Farming/FS25_WorkerCosts/issues/54` | 4 | 4 |
+| `/Realistic-Farming/FS25_WorkerCosts/blob/main/README.md` | 2 | 2 |
+| `/Realistic-Farming/FS25_WorkerCosts/pulls` | 2 | 2 |
+| `/Realistic-Farming/FS25_WorkerCosts/commit/b783c09388ce7e56dbe87d6d448a127b3028a97b` | 2 | 1 |
+| `/Realistic-Farming/FS25_WorkerCosts/blob/main/icon.png` | 1 | 1 |
+| `/Realistic-Farming/FS25_WorkerCosts/compare` | 1 | 1 |
+| `/Realistic-Farming/FS25_WorkerCosts/issues` | 1 | 1 |
 
 ---
 

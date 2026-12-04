@@ -55,6 +55,8 @@ function WorkerSystem.new(settings, roster)
     self.roster = roster       -- Phase 3: source of level/fatigue for the wage pipeline
     self.activeWorkers = {}
     self.workerHours = {}      -- accumulated billed hours per vehicleId since last settlement (in-game derived, see BILLED_HOURS_PER_DAY)
+    self.workerPremiumHours = {} -- WC-T4: the same hours, each frame weighted by the night/rain factor of that frame
+    self.workerPremiumHectares = {} -- WC-T4: the same for hectares (per-hectare mode)
     self.workerHectares = {}   -- accumulated hectares per vehicleId since last settlement
     self.workerNames = {}      -- last-known display name per vehicleId (for dismissed workers)
     self.workerRosterUuid = {} -- vehicleId -> roster worker uuid (captured while bound; survives unbind at settlement)
@@ -428,9 +430,10 @@ function WorkerSystem:getActiveWorkers()
 end
 
 --- Estimated wage bill for the current settlement period (UI display only).
--- Phase 4: now runs each active worker through the same calculateLaborCost
--- pipeline (level / fatigue / night / weather / overtime) so the dashboard
--- estimate matches what will actually be charged.
+-- Phase 4: runs each active worker through the same calculateLaborCost pipeline
+-- (level / fatigue / night / weather / overtime). It prices a full settlement
+-- period at the night/rain factor of the present moment; the bill uses the factor
+-- of the hours actually worked (WC-T4), so the two differ on a mixed day.
 -- Hourly mode: projects one full settlement period (an in-game day) per worker.
 -- Per-hectare mode: uses the area accrued so far this period, so it grows live.
 ---@param workerCount number  unused; kept for call-site compatibility
@@ -451,7 +454,9 @@ function WorkerSystem:getEstimatedIntervalCost(workerCount)
             total = total + self:calculateLaborCost(w, intervalHours, 0, rosterWorker, dailyHours)
         else
             local hectares = self.workerHectares[vehicleId] or 0
-            total = total + self:calculateLaborCost(w, 0, hectares, rosterWorker, dailyHours)
+            -- Area already worked: price it at the factor it was worked at, as the bill does.
+            total = total + self:calculateLaborCost(w, 0, hectares, rosterWorker, dailyHours,
+                self:_accruedWorkTimeFactor(vehicleId, 0, hectares))
         end
     end
 
@@ -466,7 +471,10 @@ end
 ---@param hectaresWorked number
 ---@param rosterWorker table|nil  roster entry providing level/fatigue (may be nil)
 ---@param dailyHours number|nil   hours this vehicle has worked today (overtime axis)
-function WorkerSystem:calculateLaborCost(worker, hoursWorked, hectaresWorked, rosterWorker, dailyHours)
+---@param workTimeFactor number|nil  WC-T4: the night/rain factor averaged over the hours
+--        worked (from the per-frame accrual). nil = price the present moment instead
+--        (the UI estimate, which projects the next hours).
+function WorkerSystem:calculateLaborCost(worker, hoursWorked, hectaresWorked, rosterWorker, dailyHours, workTimeFactor)
     local baseRate = self.settings:getWageRate()
 
     local cost
@@ -504,14 +512,13 @@ function WorkerSystem:calculateLaborCost(worker, hoursWorked, hectaresWorked, ro
         cost = cost * (1 + fatigue * WorkerSystem.FATIGUE_SURCHARGE)
     end
 
-    -- 3. Night / after-hours premium.
-    if self:_isNight() then
-        cost = cost * WorkerSystem.NIGHT_MULT
-    end
-
-    -- 4. Bad-weather (rain) premium.
-    if self:_isBadWeather() then
-        cost = cost * WorkerSystem.WEATHER_MULT
+    -- 3 + 4. Night / after-hours and bad-weather (rain) premiums. A bill passes the
+    -- factor of the hours actually worked (WC-T4); the settlement runs at midnight, so
+    -- reading the sun and the rain here would price every day as night work.
+    if workTimeFactor ~= nil then
+        cost = cost * workTimeFactor
+    else
+        cost = cost * self:_presentWorkTimeFactor()
     end
 
     -- 5. Graduated overtime: only the fraction of hours above the daily
@@ -532,23 +539,8 @@ function WorkerSystem:calculateLaborCost(worker, hoursWorked, hectaresWorked, ro
     return math.floor(cost)
 end
 
--- Night = the engine's own sun flag is off. environment.isSunOn is what the base
--- game keys vehicle lights / solar panels / crop sensors off (verified in source).
-function WorkerSystem:_isNight()
-    local env = g_currentMission and g_currentMission.environment
-    return env ~= nil and env.isSunOn == false
-end
-
--- Bad weather = currently raining. environment.weather:getIsRaining() is the
--- boolean the base game uses (NightlightFlicker, SunAdmirer, BeehiveSystem).
-function WorkerSystem:_isBadWeather()
-    local env = g_currentMission and g_currentMission.environment
-    if not env or not env.weather or not env.weather.getIsRaining then
-        return false
-    end
-    local ok, raining = pcall(function() return env.weather:getIsRaining() end)
-    return ok and raining == true
-end
+-- The night and rain premium helpers (_presentWorkTimeFactor, _accruedWorkTimeFactor,
+-- _isNight, _isBadWeather) live in src/WorkerWagePremiums.lua (WC-T4).
 
 -- Pro-Staff Phase 5: severance cost for firing a worker of the given level.
 function WorkerSystem:computeSeverance(level)
@@ -791,6 +783,13 @@ function WorkerSystem:update(dt)
     -- full in-game day of work bills 0.5 hours, exactly what the old
     -- 30-real-minute interval billed per in-game day at 1x speed.
     local billedHoursThisFrame = inGameMsThisFrame / WorkerSystem.DAY_MS * WorkerSystem.BILLED_HOURS_PER_DAY
+    -- WC-T4: the premium of THIS frame (sun and rain now), applied to the hours worked now.
+    -- A clock set forward in one frame puts the whole jump on the factor of the moment
+    -- it lands on (accepted: a console or script set; sleep advances in many frames).
+    local frameFactor = 1.0
+    if #activeWorkers > 0 then
+        frameFactor = self:_presentWorkTimeFactor()
+    end
 
     for _, worker in ipairs(activeWorkers) do
         local vehicleId = tostring(worker.vehicle)
@@ -798,7 +797,9 @@ function WorkerSystem:update(dt)
         -- Initialize tracking for newly-detected workers
         if not self.workerHours[vehicleId] then
             self.workerHours[vehicleId] = 0
+            self.workerPremiumHours[vehicleId] = 0
             self.workerHectares[vehicleId] = 0
+            self.workerPremiumHectares[vehicleId] = 0
             self.workerJobTotal[vehicleId]  = 0
             self:log("Started tracking worker: %s", worker.name)
         end
@@ -820,6 +821,7 @@ function WorkerSystem:update(dt)
         end
 
         self.workerHours[vehicleId] = self.workerHours[vehicleId] + billedHoursThisFrame
+        self.workerPremiumHours[vehicleId] = (self.workerPremiumHours[vehicleId] or 0) + billedHoursThisFrame * frameFactor
         -- Phase 3 overtime: accumulate the day's billed hours (persists across
         -- jobs; reset only on day change, not at per-job settlement).
         self.workerDailyHours[vehicleId] = (self.workerDailyHours[vehicleId] or 0) + billedHoursThisFrame
@@ -828,6 +830,7 @@ function WorkerSystem:update(dt)
         if worker.job and worker.job.getLastHa then
             local hectares = worker.job:getLastHa() or 0
             self.workerHectares[vehicleId] = self.workerHectares[vehicleId] + hectares
+            self.workerPremiumHectares[vehicleId] = (self.workerPremiumHectares[vehicleId] or 0) + hectares * frameFactor
         end
     end
 
@@ -894,7 +897,8 @@ function WorkerSystem:processWorkerPayments(silent)
 
             if hoursWorked > 0 or hectaresWorked > 0 then
                 local rosterWorker = self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId])
-                local wage = self:calculateLaborCost(worker, hoursWorked, hectaresWorked, rosterWorker, self.workerDailyHours[vehicleId])
+                local wage = self:calculateLaborCost(worker, hoursWorked, hectaresWorked, rosterWorker, self.workerDailyHours[vehicleId],
+                    self:_accruedWorkTimeFactor(vehicleId, hoursWorked, hectaresWorked))
 
                 if wage > 0 then
                     local workerId = (rosterWorker and rosterWorker.uuid) or vehicleId
@@ -908,7 +912,9 @@ function WorkerSystem:processWorkerPayments(silent)
 
             -- Always reset so the next interval starts clean
             self.workerHours[vehicleId] = 0
+            self.workerPremiumHours[vehicleId] = 0
             self.workerHectares[vehicleId] = 0
+            self.workerPremiumHectares[vehicleId] = 0
         end
     end
 
@@ -926,7 +932,8 @@ function WorkerSystem:processWorkerPayments(silent)
             local rosterWorker = self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId])
             local farmId = (self.workerFarmId and self.workerFarmId[vehicleId]) or nil
             local pseudoWorker = { farmId = farmId }
-            local wage = self:calculateLaborCost(pseudoWorker, hoursWorked, hectaresWorked, rosterWorker, self.workerDailyHours[vehicleId])
+            local wage = self:calculateLaborCost(pseudoWorker, hoursWorked, hectaresWorked, rosterWorker, self.workerDailyHours[vehicleId],
+                self:_accruedWorkTimeFactor(vehicleId, hoursWorked, hectaresWorked))
 
             local name = self.workerNames[vehicleId] or "Dismissed Worker"
             if wage > 0 then
@@ -947,7 +954,9 @@ function WorkerSystem:processWorkerPayments(silent)
 
             -- Remove stale entries to prevent unbounded table growth
             self.workerHours[vehicleId]      = nil
+            self.workerPremiumHours[vehicleId] = nil
             self.workerHectares[vehicleId]   = nil
+            self.workerPremiumHectares[vehicleId] = nil
             self.workerNames[vehicleId]      = nil
             self.workerJobTotal[vehicleId]   = nil
             self.workerRosterUuid[vehicleId] = nil

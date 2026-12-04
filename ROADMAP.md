@@ -75,3 +75,9 @@
 
 - [x] With one day per month the month changes at midnight, often while the player sleeps, and the salary dialog opened during sleep. The game restores normal controls on wake-up only when no dialog is on top, so after Pay or Decline the player was left with no controls (only the console). While the player sleeps the dialog is now held, and it opens on the first frame after waking. Found by Tyson in play, 2026-10-15.
 - The in-game check is TESTING row 587. Design origin none.
+
+## 2026-12-03: the night and rain premiums apply to the hours worked
+
+- [x] The night premium (x1.25) and the rain premium (x1.15) now apply to the hours a helper works at night or in the rain. Before, the bill read the sun and the rain at midnight, when it is made, so every day was billed as night work, and the rain premium was the rain at 00:00. A helper that works only in daylight and dry weather now pays the base rate. Night work and rain work still pay the premium.
+- [x] Tests: `WC-T4-premium_at_work_time_test.lua` (21 rows; 14 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_t4_premium_at_work_time.py`, 11 of 11 killed; full suite 381 rows pass.
+- [~] Not proved: multiplayer and a dedicated server.

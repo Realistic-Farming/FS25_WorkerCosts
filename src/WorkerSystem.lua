@@ -60,6 +60,7 @@ function WorkerSystem.new(settings, roster)
     self.workerRosterUuid = {} -- vehicleId -> roster worker uuid (captured while bound; survives unbind at settlement)
     self.workerFarmId = {}     -- vehicleId -> startedFarmId (dedicated-safe billing; survives dismiss)
     self.workerDailyHours = {} -- vehicleId -> billed hours worked this in-game day (Phase 3 overtime); reset on day change
+    self.workerRestored = {}   -- WC-T9: "saved:<n>" -> { dailyHours } for rows restored from the save (WorkerUnsettledWages)
     -- Rule 10: billing follows the in-game calendar. Wages accrue from the
     -- environment clock (currentMonotonicDay * DAY_MS + dayTime) and are settled
     -- once per in-game day at the day change (midnight).
@@ -926,7 +927,11 @@ function WorkerSystem:processWorkerPayments(silent)
             local rosterWorker = self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId])
             local farmId = (self.workerFarmId and self.workerFarmId[vehicleId]) or nil
             local pseudoWorker = { farmId = farmId }
-            local wage = self:calculateLaborCost(pseudoWorker, hoursWorked, hectaresWorked, rosterWorker, self.workerDailyHours[vehicleId])
+            -- A row restored from the save keeps its own overtime counter: the first
+            -- frame after a load clears workerDailyHours (onDayChange).
+            local restored = self.workerRestored[vehicleId]
+            local dailyHours = self.workerDailyHours[vehicleId] or (restored and restored.dailyHours)
+            local wage = self:calculateLaborCost(pseudoWorker, hoursWorked, hectaresWorked, rosterWorker, dailyHours)
 
             local name = self.workerNames[vehicleId] or "Dismissed Worker"
             if wage > 0 then
@@ -936,8 +941,9 @@ function WorkerSystem:processWorkerPayments(silent)
                 workersCount = workersCount + 1
             end
 
-            -- Show a job-completion summary (always, regardless of silent flag)
-            if not silent and self.settings.showNotifications then
+            -- Show a job-completion summary (unless silent). Not for a row restored
+            -- from the save: its job may still be running.
+            if not silent and self.settings.showNotifications and restored == nil then
                 local jobTotal = (self.workerJobTotal[vehicleId] or 0) + wage
                 local totalStr = g_i18n and g_i18n:formatMoney(jobTotal, 0, true, true)
                              or tostring(jobTotal)
@@ -951,6 +957,7 @@ function WorkerSystem:processWorkerPayments(silent)
             self.workerNames[vehicleId]      = nil
             self.workerJobTotal[vehicleId]   = nil
             self.workerRosterUuid[vehicleId] = nil
+            self.workerRestored[vehicleId]   = nil
             if self.workerFarmId then
                 self.workerFarmId[vehicleId] = nil
             end

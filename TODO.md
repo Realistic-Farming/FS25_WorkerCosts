@@ -82,3 +82,10 @@
 - [x] `src/WorkerSystem.lua`: `WorkerSystem.isPlayerSleeping()` (`g_sleepManager:getIsSleeping()`); `showSalaryDialog` stores the bill in `deferredSalaryDialog` while asleep; `update` shows it on the first awake frame, before its enabled/initialized early return.
 - [x] Bar `WC-sleep-salary_dialog_entry_test.lua` (32 rows; development fails 8, S1 and S2).
 - [~] In game (owed): TESTING row 587.
+
+## 2026-12-03: wages worked before midnight survive a save and load
+
+- [x] New `src/WorkerUnsettledWages.lua` (sourced in `src/main.lua`): `save` writes `workerUnsettledWages.xml` on every game save (zero rows when nothing is owed); `load` (server only, once a session) restores each row under a key `saved:<day>:<minute>:<n>`, applies the MP-to-SP farm map, and keeps the row's overtime counter. `src/WorkerSystem.lua`: the dismissed-worker path uses the restored counter and shows no "Job Complete" notice for a restored row. `src/WorkerManager.lua`: new `saveWageBooks` (monthly file and unsettled file) called only from the career-save hook; `saveWorkerData` no longer writes the monthly file.
+- [x] Bar `WC-T9-save_unsettled_wages_test.lua`; battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11.
+- [ ] Restored rows are priced without the helper's skill factor (no job object), like dismissed rows today.
+- [ ] The dashboard estimate does not show restored rows until they are billed at midnight.

@@ -75,3 +75,9 @@
 
 - [x] With one day per month the month changes at midnight, often while the player sleeps, and the salary dialog opened during sleep. The game restores normal controls on wake-up only when no dialog is on top, so after Pay or Decline the player was left with no controls (only the console). While the player sleeps the dialog is now held, and it opens on the first frame after waking. Found by Tyson in play, 2026-10-15.
 - The in-game check is TESTING row 587. Design origin none.
+
+## 2026-12-03: wages worked before midnight survive a save and load
+
+- [x] The hours a helper worked since the last midnight are now kept when the game is saved, and billed at the next midnight after a load. Before, a save, quit and load before midnight dropped them, so that work was never billed. The wage books (the monthly salary file and the new unsettled-wages file) are now written only by the game save, not by roster commands during play, so a quit without saving cannot bill the same hours twice.
+- [x] Tests: `WC-T9-save_unsettled_wages_test.lua` (22 rows); mutation battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11 killed (M1 is the code before this change); full suite 382 rows pass.
+- [~] Not proved: multiplayer and a dedicated server.

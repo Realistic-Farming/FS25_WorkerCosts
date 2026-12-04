@@ -45,6 +45,7 @@ source(modDirectory .. "src/integrations/WorkerMasterHUDBridge.lua")    -- bedro
 source(modDirectory .. "src/integrations/WorkerNetworkSyncBridge.lua")  -- bedrock: optional NetworkSync v2 MP bridge (references WCCommand/WCNetworkEvents only at runtime)
 source(modDirectory .. "src/WorkerRoster.lua")
 source(modDirectory .. "src/WorkerSystem.lua")
+source(modDirectory .. "src/WorkerUnsettledWages.lua")  -- WC-T9: the day's unsettled wages across save and load
 source(modDirectory .. "src/WorkerJobTracker.lua")
 
 -- HireHallCore framework (FR0-FR4, Phase 1). Foundation first (defines the global
@@ -215,6 +216,7 @@ if FSCareerMissionInfo and FSCareerMissionInfo.saveToXMLFile then
             end
             if wm then
                 wm:saveWorkerData(missionInfo)
+                wm:saveWageBooks(missionInfo)
             end
         end
     )

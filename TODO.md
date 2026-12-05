@@ -82,3 +82,10 @@
 - [x] `src/WorkerSystem.lua`: `WorkerSystem.isPlayerSleeping()` (`g_sleepManager:getIsSleeping()`); `showSalaryDialog` stores the bill in `deferredSalaryDialog` while asleep; `update` shows it on the first awake frame, before its enabled/initialized early return.
 - [x] Bar `WC-sleep-salary_dialog_entry_test.lua` (32 rows; development fails 8, S1 and S2).
 - [~] In game (owed): TESTING row 587.
+
+## 2026-12-03: the night and rain premiums apply to the hours worked
+
+- [x] `src/WorkerSystem.lua`: `update` samples the night and rain factor of each frame while a helper works and accrues `workerPremiumHours` (and `workerPremiumHectares`) next to the hours; `processWorkerPayments` passes the averaged factor to `calculateLaborCost` (new `workTimeFactor` argument) on the active and the dismissed path; the per-hectare estimate prices area already worked at its own factor. New `src/WorkerWagePremiums.lua` (sourced in `src/main.lua`) holds `_presentWorkTimeFactor`, `_accruedWorkTimeFactor`, `_isNight` and `_isBadWeather`.
+- [x] Bar `WC-T4-premium_at_work_time_test.lua`; battery `tools/test/mutate_wc_t4_premium_at_work_time.py`, 11 of 11.
+- [ ] A clock set forward in one frame (console or script) puts the whole jump on the factor of the moment it lands on. Sleep advances in many frames, so it is not affected.
+- [ ] The premium values are not saved, like the hours themselves (the unsettled-wages fix saves both).

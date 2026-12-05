@@ -209,6 +209,8 @@ function WorkerManager:onMissionLoaded()
             if fm ~= nil and type(fm.mergedFarms) == "table" and next(fm.mergedFarms) ~= nil then
                 self.workerSystem:remapMergedFarms(fm.mergedFarms)
             end
+            -- WC-T9: the day's unsettled wages from the save, billed at the next midnight.
+            WorkerUnsettledWages.load(self.workerSystem, g_currentMission.missionInfo, fm and fm.mergedFarms)
         end
     end
 
@@ -289,11 +291,20 @@ function WorkerManager:saveWorkerData(missionInfo)
     if self.hireHall then
         self.hireHall:save(missionInfo)
     end
+end
 
-    -- Monthly-salary accrual persists into its own isolated file so a mid-month
-    -- reload cannot drop wages owed (monthly mode settles once at month end).
-    if self.workerSystem then
+--- The wage books: the monthly-salary accrual and bills (workerMonthlySalary.xml) and
+--- the day's unsettled wages (WC-T9, workerUnsettledWages.xml). Written only from the
+--- career-save hook (main.lua), never from saveWorkerData, which roster commands also
+--- call mid-session. A mid-session write would put this session's money next to an
+--- older game save: after a quit without saving, the load would then bill hours that
+--- the older save also restores (twice), or carry accrual from a later time.
+function WorkerManager:saveWageBooks(missionInfo)
+    if self.workerSystem and g_currentMission and g_currentMission:getIsServer() then
+        -- Monthly-salary accrual persists into its own isolated file so a mid-month
+        -- reload cannot drop wages owed (monthly mode settles once at month end).
         self.workerSystem:saveMonthlyState(missionInfo)
+        WorkerUnsettledWages.save(self.workerSystem, missionInfo)
     end
 end
 

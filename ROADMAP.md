@@ -80,4 +80,9 @@
 
 - [x] The night premium (x1.25) and the rain premium (x1.15) now apply to the hours a helper works at night or in the rain. Before, the bill read the sun and the rain at midnight, when it is made, so every day was billed as night work, and the rain premium was the rain at 00:00. A helper that works only in daylight and dry weather now pays the base rate. Night work and rain work still pay the premium.
 - [x] Tests: `WC-T4-premium_at_work_time_test.lua` (21 rows; 14 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_t4_premium_at_work_time.py`, 11 of 11 killed; full suite 381 rows pass.
+
+## 2026-12-03: wages worked before midnight survive a save and load
+
+- [x] The hours a helper worked since the last midnight are now kept when the game is saved, and billed at the next midnight after a load. Before, a save, quit and load before midnight dropped them, so that work was never billed. The wage books (the monthly salary file and the new unsettled-wages file) are now written only by the game save, not by roster commands during play, so a quit without saving cannot bill the same hours twice.
+- [x] Tests: `WC-T9-save_unsettled_wages_test.lua` (22 rows); mutation battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11 killed (M1 is the code before this change); full suite 382 rows pass.
 - [~] Not proved: multiplayer and a dedicated server.

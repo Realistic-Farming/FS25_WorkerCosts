@@ -41,7 +41,8 @@
 --   EV0 a refused value through the own event is answered at once
 --   EM0 a malformed request (an unknown key index) is refused and answered
 --
---!load: tools/test/lua/networksync_fixture/engine_stubs.lua, tools/test/lua/networksync_fixture/Logger.lua, tools/test/lua/networksync_fixture/RealisticFarmingSyncEvent.lua, tools/test/lua/networksync_fixture/NetworkSync.lua, src/settings/Settings.lua, src/settings/WorkerSettingsUI.lua, src/settings/WorkerSettingsGUI.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/integrations/WorkerNetworkSyncBridge.lua, src/settings/SettingsHubBridge.lua, src/gui/WCWageSettingsFrame.lua, src/gui/WcRfPdaGuest.lua
+--!load: tools/test/lua/networksync_fixture/engine_stubs.lua, tools/test/lua/networksync_fixture/Logger.lua, tools/test/lua/networksync_fixture/RealisticFarmingSyncEvent.lua, tools/test/lua/networksync_fixture/NetworkSync.lua, src/settings/Settings.lua, src/settings/WorkerSettingsUI.lua, src/settings/WorkerSettingsGUI.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/integrations/WorkerNetworkSyncBridge.lua, src/settings/SettingsHubBridge.lua, src/gui/WCWageSettingsFrame.lua, src/gui/WcRfPdaGuest.lua
+
 
 local INFO, WARN = {}, {}
 -- The game's Lua 5.1 formats a fraction with %d by truncating it; this harness's Lua 5.3 raises instead, so a line

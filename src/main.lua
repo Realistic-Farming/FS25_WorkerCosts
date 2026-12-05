@@ -46,6 +46,8 @@ source(modDirectory .. "src/integrations/WorkerNetworkSyncBridge.lua")  -- bedro
 source(modDirectory .. "src/WorkerRoster.lua")
 source(modDirectory .. "src/WorkerSystem.lua")
 source(modDirectory .. "src/WorkerWagePremiums.lua")  -- WC-T4: night and rain premiums of the hours worked
+
+source(modDirectory .. "src/WorkerUnsettledWages.lua")  -- WC-T9: the day's unsettled wages across save and load
 source(modDirectory .. "src/WorkerJobTracker.lua")
 
 -- HireHallCore framework (FR0-FR4, Phase 1). Foundation first (defines the global
@@ -216,6 +218,7 @@ if FSCareerMissionInfo and FSCareerMissionInfo.saveToXMLFile then
             end
             if wm then
                 wm:saveWorkerData(missionInfo)
+                wm:saveWageBooks(missionInfo)
             end
         end
     )

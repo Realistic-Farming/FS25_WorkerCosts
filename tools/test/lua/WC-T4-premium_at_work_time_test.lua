@@ -18,7 +18,7 @@
 --   R  rain during the work
 --   K  a dismissed helper keeps the factor of the hours it worked
 --   M  the monthly flush in the middle of a day, then midnight
---   H  per-hectare mode
+--   H  a row with no premium value (the per-hectare cases went with the mode, WC-T2)
 --   E  the estimate shown in the UI keeps reading the present moment
 --   S  sleep (many fast frames across midnight)
 
@@ -72,7 +72,6 @@ local function system(opts)
     settings.showNotifications = false
     settings.monthlySalaryEnabled = opts.monthly == true
     settings.customRate = RATE
-    if opts.perHectare then settings.costMode = Settings.COST_MODE_PER_HECTARE end
     local sys = WorkerSystem.new(settings, nil)
     sys:initialize()
     sys:update(16)  -- baseline frame
@@ -214,30 +213,8 @@ do
 end
 
 -- ══════════════════════════════════════════════════════════════════════════
--- H. PER-HECTARE MODE
+-- H. A ROW WITH NO PREMIUM VALUE
 -- ══════════════════════════════════════════════════════════════════════════
-do
-    world({ day = 3, hour = 8 })
-    local sys = system({ perHectare = true })
-    job.getLastHa = function() return 0.5 end  -- 0.5 ha a frame, from after the baseline frame
-    hours(sys, 4, true, false)                  -- 4 frames, 2 ha, light
-    job.isRunning = false
-    hours(sys, 12, false, true)
-    T.eq("H1 per-hectare: 2 ha worked in daylight bill at the base rate at a dark, rainy midnight", total(), math.floor(RATE * 2))
-end
-
-do
-    world({ day = 3, hour = 8 })
-    local sys = system({ perHectare = true })
-    local ha = 0.5
-    job.getLastHa = function() return ha end
-    hours(sys, 2, true, false)                  -- 1 ha in daylight
-    ha = 1.5
-    hours(sys, 2, false, false)                 -- 3 ha in the dark (the clock is not real; the light is)
-    job.isRunning = false
-    hours(sys, 14, false, false)
-    T.eq("H2 per-hectare: the factor is weighted by area (1 ha light, 3 ha dark), not by hours", total(), math.floor(RATE * (1 + 3 * WorkerSystem.NIGHT_MULT)))
-end
 do
     -- A row with hours but no premium value (a defensive case: the test injects the
     -- row directly) bills at factor 1.0, never at 0.
@@ -266,16 +243,6 @@ do
     env.isSunOn = false
     T.eq("E2 calculateLaborCost with no work-time factor keeps reading the present moment (dark: x1.25)", sys:calculateLaborCost({}, 1, 0, nil, nil), math.floor(RATE * WorkerSystem.NIGHT_MULT))
     T.eq("E3 calculateLaborCost with a work-time factor of 1 ignores a dark present moment", sys:calculateLaborCost({}, 1, 0, nil, nil, 1), RATE)
-end
-
-do
-    world({ day = 3, hour = 8 })
-    local sys = system({ perHectare = true })
-    job.getLastHa = function() return 0.5 end
-    hours(sys, 4, true, false)                  -- 2 ha in daylight
-    env.isSunOn = false                         -- the player looks at the dashboard after dark
-    T.eq("E4 per-hectare: the estimate prices area already worked at the factor it was worked at, as the bill does",
-        sys:getEstimatedIntervalCost(), math.floor(RATE * 2))
 end
 
 -- ══════════════════════════════════════════════════════════════════════════

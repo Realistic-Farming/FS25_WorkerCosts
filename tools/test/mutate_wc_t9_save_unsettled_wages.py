@@ -55,7 +55,7 @@ FILES = {
 # (id, what it does, file key, [(needle, replacement, exact count), ...])
 MUTATIONS = [
     ('M1', 'the save writes no row (the old behaviour)', 'UW',
-     [('        if ((hours or 0) > 0 or hectares > 0) and ws:_isRealFarmId(farmId) then\n', '        if false then\n', 1)]),
+     [('        if (hours or 0) > 0 and ws:_isRealFarmId(farmId) then\n', '        if false then\n', 1)]),
     ('M2', 'no file is written when nothing is owed (a stale file survives)', 'UW',
      [('    xmlFile:setInt(root .. "#rows", n)\n    xmlFile:save()\n', '    xmlFile:setInt(root .. "#rows", n)\n    if n > 0 then xmlFile:save() end\n', 1)]),
     ('M3', 'the restored overtime counter is not passed to the bill', 'WS',
@@ -65,7 +65,7 @@ MUTATIONS = [
     ('M5', 'the merged-farm map is ignored', 'UW',
      [('            farmId = mergedFarms[farmId]\n', '', 1)]),
     ('M6', 'the load asks getFarmById (nil while the save loads in game) and drops the row', 'UW',
-     [('        if (hours > 0 or hectares > 0) and not ws:_isRealFarmId(farmId) then\n', '        if (hours > 0 or hectares > 0) and not (ws:_isRealFarmId(farmId) and g_farmManager:getFarmById(farmId) ~= nil) then\n', 1)]),
+     [('        elseif hours > 0 and not ws:_isRealFarmId(farmId) then\n', '        elseif hours > 0 and not (ws:_isRealFarmId(farmId) and g_farmManager:getFarmById(farmId) ~= nil) then\n', 1)]),
     ('M7', 'the premium value is not restored', 'UW',
      [('                ws.workerPremiumHours[key] = ph\n', '', 1)]),
     ('M8', 'a second load in a session restores again', 'UW',

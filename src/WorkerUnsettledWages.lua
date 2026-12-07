@@ -44,12 +44,11 @@ function WorkerUnsettledWages.save(ws, missionInfo)
 
     local n = 0
     for key, hours in pairs(ws.workerHours or {}) do
-        local hectares = (ws.workerHectares and ws.workerHectares[key]) or 0
         -- The farm the midnight bill would charge: the job's startedFarmId, or (single
         -- player and listen host only) the local farm when the job had none
         -- (_resolveBillingFarmId). A row no farm could pay is not saved.
         local farmId = ws:_resolveBillingFarmId(ws.workerFarmId and ws.workerFarmId[key])
-        if ((hours or 0) > 0 or hectares > 0) and ws:_isRealFarmId(farmId) then
+        if (hours or 0) > 0 and ws:_isRealFarmId(farmId) then
             local rkey = string.format("%s.row(%d)", root, n)
             local restored = ws.workerRestored and ws.workerRestored[key]
             local daily = (ws.workerDailyHours and ws.workerDailyHours[key]) or (restored and restored.dailyHours) or 0
@@ -60,15 +59,11 @@ function WorkerUnsettledWages.save(ws, missionInfo)
                 xmlFile:setInt(rkey .. "#rosterUuid", uuid)
             end
             xmlFile:setFloat(rkey .. "#hours", hours or 0)
-            xmlFile:setFloat(rkey .. "#hectares", hectares)
             xmlFile:setFloat(rkey .. "#dailyHours", daily)
-            -- The night/rain weighted values of the WC-T4 fix (tables workerPremiumHours and
-            -- workerPremiumHectares), when the build has them; skipped otherwise.
+            -- The night/rain weighted hours of the WC-T4 fix (table workerPremiumHours),
+            -- when the build has them; skipped otherwise.
             if ws.workerPremiumHours ~= nil and ws.workerPremiumHours[key] ~= nil then
                 xmlFile:setFloat(rkey .. "#premiumHours", ws.workerPremiumHours[key])
-            end
-            if ws.workerPremiumHectares ~= nil and ws.workerPremiumHectares[key] ~= nil then
-                xmlFile:setFloat(rkey .. "#premiumHectares", ws.workerPremiumHectares[key])
             end
             n = n + 1
         end
@@ -100,6 +95,9 @@ function WorkerUnsettledWages.load(ws, missionInfo, mergedFarms)
     local n = 0
     xmlFile:iterate(root .. ".row", function(_, rkey)
         local hours    = xmlFile:getFloat(rkey .. "#hours", 0)
+        -- WC-T2: a save from a version with Per Hectare can hold #hectares and
+        -- #premiumHectares. Hours are the only wage unit: #hectares is read only to
+        -- log a row with area and no hours (dropped), and #premiumHectares is ignored.
         local hectares = xmlFile:getFloat(rkey .. "#hectares", 0)
         local farmId   = xmlFile:getInt(rkey .. "#farmId", 0)
         local name     = xmlFile:getString(rkey .. "#name") or "Worker"
@@ -109,9 +107,11 @@ function WorkerUnsettledWages.load(ws, missionInfo, mergedFarms)
         -- Only the id is checked here, not g_farmManager:getFarmById: in game (FS25
         -- 1.25.1.0, single player) it returned nil for farm 1 at this point of the
         -- load. A row of a farm that is gone is billed like any dismissed row.
-        if (hours > 0 or hectares > 0) and not ws:_isRealFarmId(farmId) then
+        if hours <= 0 and hectares > 0 then
+            Logging.info("[Worker Costs] Unsettled wages of '%s' (farm %d) not restored: area only, and Per Hectare was removed", name, farmId)
+        elseif hours > 0 and not ws:_isRealFarmId(farmId) then
             Logging.info("[Worker Costs] Unsettled wages of '%s' (farm %d) not restored: not a farm that can pay", name, farmId)
-        elseif hours > 0 or hectares > 0 then
+        elseif hours > 0 then
             n = n + 1
             -- The key carries the load's game day and minute, so rows restored in
             -- different sessions that reach the monthly book (keyed by worker id) do
@@ -121,7 +121,6 @@ function WorkerUnsettledWages.load(ws, missionInfo, mergedFarms)
             local minute = math.floor(((env and env.dayTime) or 0) / 60000)
             local key = string.format("%s%d:%d:%d", WorkerUnsettledWages.KEY_PREFIX, day, minute, n)
             ws.workerHours[key]    = hours
-            ws.workerHectares[key] = hectares
             ws.workerNames[key]    = name
             ws.workerFarmId[key]   = farmId
             ws.workerJobTotal[key] = 0
@@ -133,10 +132,6 @@ function WorkerUnsettledWages.load(ws, missionInfo, mergedFarms)
             local ph = xmlFile:getFloat(rkey .. "#premiumHours")
             if ph ~= nil and ws.workerPremiumHours ~= nil then
                 ws.workerPremiumHours[key] = ph
-            end
-            local pa = xmlFile:getFloat(rkey .. "#premiumHectares")
-            if pa ~= nil and ws.workerPremiumHectares ~= nil then
-                ws.workerPremiumHectares[key] = pa
             end
         end
     end)

@@ -31,26 +31,20 @@
                     <CheckedOption profile="WC_CheckSwitcher" id="optDebugMode" position="5px -154px" size="140px 36px"/>
                     <Text profile="WC_RowLabel" position="155px -162px" width="375px" text="$l10n_wc_debug_short"/>
 
-                    <!-- COST MODE -->
-                    <Text profile="WC_SectionTitle" position="10px -210px" text="$l10n_wc_section_cost_mode"/>
+                    <!-- WAGE LEVEL (the Payment Strategy section went with the Per Hectare mode, WC-T2;
+                         this section and the Reset button moved up 92px into its place) -->
+                    <Text profile="WC_SectionTitle" position="10px -210px" text="$l10n_wc_section_wage_level"/>
                     <ThreePartBitmap profile="fs25_lineSeparatorTop" position="5px -234px" width="520px"/>
 
                     <!-- Absolute layout avoids BoxLayout input forwarding that caused rapid cycling (#41) -->
-                    <!-- Row label removed (#51): the "Payment Strategy" section title above already names this -->
-                    <MultiTextOption profile="WC_FilterSwitcher" id="optCostMode" position="5px -256px" size="520px 32px"/>
-
-                    <!-- WAGE LEVEL -->
-                    <Text profile="WC_SectionTitle" position="10px -302px" text="$l10n_wc_section_wage_level"/>
-                    <ThreePartBitmap profile="fs25_lineSeparatorTop" position="5px -326px" width="520px"/>
-
                     <!-- Row label removed (#51): the "Compensation Tier" section title above already names this -->
-                    <MultiTextOption profile="WC_FilterSwitcher" id="optWageLevel" position="5px -348px" size="520px 32px"/>
+                    <MultiTextOption profile="WC_FilterSwitcher" id="optWageLevel" position="5px -256px" size="520px 32px"/>
 
                     <!-- Reset button (3-layer: Bg + Hit + Text) -->
-                    <Bitmap profile="WC_BtnBgRed" id="btnResetBg" position="10px -422px" size="240px 40px"/>
-                    <Button profile="WC_BtnHit" position="10px -422px" size="240px 40px"
+                    <Bitmap profile="WC_BtnBgRed" id="btnResetBg" position="10px -330px" size="240px 40px"/>
+                    <Button profile="WC_BtnHit" position="10px -330px" size="240px 40px"
                             onClick="onClickReset" onFocus="onBtnResetFocus" onLeave="onBtnResetLeave"/>
-                    <Text profile="WC_BtnText" position="10px -422px" size="240px 40px" text="$l10n_wc_reset"/>
+                    <Text profile="WC_BtnText" position="10px -330px" size="240px 40px" text="$l10n_wc_reset"/>
 
                 </GuiElement>
             </ThreePartBitmap>

@@ -1,7 +1,7 @@
 -- =========================================================
 -- FS25 Realistic Worker Costs Mod (version 1.0.9.5)
 -- =========================================================
--- Hourly or per-hectare wages for workers
+-- Hourly wages for workers
 -- =========================================================
 -- Author: TisonK
 -- =========================================================
@@ -246,7 +246,6 @@ function workerCosts()
     print("WorkerCostsShowSettings - Show current settings")
     print("WorkerCostsEnable/Disable - Enable/disable mod")
     print("WorkerCostsSetWageLevel 1|2|3 - Set wage level")
-    print("WorkerCostsSetCostMode 1|2 - Set cost mode")
     print("WorkerCostsSetNotifications true|false - Toggle notifications")
     print("WorkerCostsTestPayment - Test wage payment")
     print("WorkerCostsResetSettings - Reset to defaults")
@@ -269,7 +268,7 @@ function workerCostsStatus()
             settings:getCostModeName(),
             settings:getWageLevelName(),
             g_i18n and g_i18n:formatMoney(settings:getWageRate(), 0, true, false) or tostring(settings:getWageRate()),
-            settings.costMode == Settings.COST_MODE_HOURLY and "/h" or "/ha",
+            "/h",
             tostring(settings.showNotifications)
         )
         print(status)

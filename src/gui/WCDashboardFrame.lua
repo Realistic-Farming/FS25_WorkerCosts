@@ -60,11 +60,7 @@ function WCDashboardFrame:refresh()
     if self.txtCurrentRate then
         local rate = settings:getWageRate()
         local rateFormatted = g_i18n:formatMoney(rate, 0, true, false)
-        if settings.costMode == Settings.COST_MODE_HOURLY then
-            self.txtCurrentRate:setText(rateFormatted .. " / h")
-        else
-            self.txtCurrentRate:setText(rateFormatted .. " / ha")
-        end
+        self.txtCurrentRate:setText(rateFormatted .. " / h")
     end
 
     -- ── Wage mode ─────────────────────────────────────────────

@@ -90,7 +90,8 @@ local function on(machine, fn)
     if not res[1] then error(res[2], 0) end
     return table.unpack(res, 2, res.n)
 end
-local SERVER_FILE = { enabled = false, costMode = 2, wageLevel = 3, customRate = 12.5, monthlySalaryEnabled = false,
+-- WC-T2: Hourly (1) is the only cost mode; the other four admin keys carry values that differ from the defaults.
+local SERVER_FILE = { enabled = false, costMode = 1, wageLevel = 3, customRate = 12.5, monthlySalaryEnabled = false,
                       debugMode = false, showNotifications = false }
 local CLIENT_FILE = { debugMode = true, showNotifications = true }   -- the client's own player-local choices
 --- A server and one pure client, with or without NetworkSync, each loaded through its own onMissionLoaded.
@@ -171,7 +172,7 @@ local function frameShows(machine, cls, fields)
     end)
 end
 local PDA_TEXTS = { "wcDashStatus", "wcWageBigRate", "wcWageRateLabel" }
-local PDA_OPTS = { "wcOptEnabled", "wcOptCostMode", "wcOptWageLevel", "wcOptMonthlySalary", "wcOptNotifications", "wcOptDebugMode" }
+local PDA_OPTS = { "wcOptEnabled", "wcOptWageLevel", "wcOptMonthlySalary", "wcOptNotifications", "wcOptDebugMode" }
 --- What the PDA page's real onShow shows on a machine: its status, rate and level texts, and its option states.
 local function pdaShows(machine)
     return on(machine, function()
@@ -181,8 +182,8 @@ local function pdaShows(machine)
         WcRfPdaGuest.onShow({ getDescendantById = function(_, id) return E[id] end }, false)
         local texts, admin, own = {}, {}, {}
         for _, id in ipairs(PDA_TEXTS) do texts[#texts + 1] = E[id].text end
-        for k = 1, 4 do admin[#admin + 1] = tostring(E[PDA_OPTS[k]].state) end
-        for k = 5, 6 do own[#own + 1] = tostring(E[PDA_OPTS[k]].state) end
+        for k = 1, 3 do admin[#admin + 1] = tostring(E[PDA_OPTS[k]].state) end
+        for k = 4, 5 do own[#own + 1] = tostring(E[PDA_OPTS[k]].state) end
         return table.concat(texts, " | "), table.concat(admin, "/"), table.concat(own, "/")
     end)
 end
@@ -205,7 +206,7 @@ group("N", function()
     local delivered = deliverSince(0)
     local cs = client.wm.settings
     T.eq("F1 [entry point] NAMED (row 271): a FULL through the real NetworkSync event makes the client's five admin settings the server's, and leaves its own player-local keys",
-        delivered .. " " .. five(cs) .. " " .. tostring(cs.debugMode) .. "/" .. tostring(cs.showNotifications), "1 false/2/3/12.5/false true/true")
+        delivered .. " " .. five(cs) .. " " .. tostring(cs.debugMode) .. "/" .. tostring(cs.showNotifications), "1 false/1/3/12.5/false true/true")
     local sv = server.wm.settings
     T.eq("F2 and the derived values every client reader shows match the server's (wage rate, cost-mode and wage-level names)",
         tostring(cs:getWageRate() == sv:getWageRate()) .. "/" .. tostring(cs:getCostModeName() == sv:getCostModeName())
@@ -217,7 +218,7 @@ group("N", function()
     local sTexts, sAdmin = pdaShows(server)
     local cTexts, cAdmin, cOwn = pdaShows(client)
     T.eq("P1 the client's PDA page (its real onShow) shows the server's status, rate and wage level", cTexts, sTexts)
-    T.eq("P1 its enabled, cost mode, wage level and monthly salary option states are the server's, its notifications and debug its own",
+    T.eq("P1 its enabled, wage level and monthly salary option states are the server's, its notifications and debug its own",
         cAdmin .. " " .. cOwn, sAdmin .. " 2/2")
     -- The server changes the wage level through the hub's own applyChange; no roster change.
     local from = #W.sent
@@ -244,7 +245,7 @@ group("N", function()
     local snap = on(client, function() return client.wm.clientRosterSnapshot end)
     local other = { settings = { enabled = true, costMode = 1, wageLevel = 1, customRate = 0, monthlySalaryEnabled = true } }
     on(server, function() server.wm:applyClientSnapshot(other) end)
-    T.eq("G1 the server's own applyClientSnapshot never changes its settings (pure client only)", five(server.wm.settings), "false/2/3/12.5/false")
+    T.eq("G1 the server's own applyClientSnapshot never changes its settings (pure client only)", five(server.wm.settings), "false/1/3/12.5/false")
     T.ok("G1 (the client mirror was stored)", type(snap) == "table")
     -- X1: the shutdown save sends nothing.
     local fromX = #W.sent
@@ -260,12 +261,35 @@ group("E", function()
     local server, client = world(false)
     local before = changedLines()
     local from = #W.sent
-    on(server, function() W.hubSpec.onChange("costMode", 1, nil) end)
+    on(server, function() W.hubSpec.onChange("wageLevel", 1, nil) end)
     local delivered = deliverSince(from)
     local cs = client.wm.settings
     T.eq("E1 without NetworkSync, a server change sends the own WCRosterSyncEvent, and the client takes the five admin settings, its own player-local keys untouched",
-        delivered .. " " .. five(cs) .. " " .. tostring(cs.debugMode), "1 false/1/3/12.5/false true")
-    T.eq("E1 (L) no 'changed to' line on the client: the only one is the server's own setCostMode", changedLines() - before, 1)
+        delivered .. " " .. five(cs) .. " " .. tostring(cs.debugMode), "1 false/1/1/12.5/false true")
+    T.eq("E1 (L) no 'changed to' line on the client: the only one is the server's own setWageLevel", changedLines() - before, 1)
+end)
+
+-- WC-T2 (criterion 4): the snapshot says Hourly on both wires, also when the server's settings hold a stray 2.
+-- FarmTablet's Personnel app reads finance.isHourly and finance.costModeName, and shows "/ha" when isHourly is false.
+local function hourlyOnTheWire(withNS)
+    local server, client = world(withNS)
+    on(server, function() server.wm.settings.costMode = 2 end)   -- forced: a stray 2 from a writer this change missed
+    local from = #W.sent
+    if withNS then
+        on(server, function() server.ns:syncNow(WorkerNetworkSyncBridge.MODULE_ID) end)
+    else
+        on(server, function() server.wm:_broadcastRosterSync() end)
+    end
+    deliverSince(from)
+    local snap = on(client, function() return client.wm.clientRosterSnapshot end)
+    local fin = type(snap) == "table" and snap.finance or {}
+    return tostring(fin.isHourly) .. " " .. tostring(fin.costModeName) .. " " .. tostring(snap and snap.settings and snap.settings.costMode)
+        .. " " .. tostring(client.wm.settings.costMode)
+end
+group("T2", function()
+    T.eq("T2 (WC-T2) through NetworkSync: isHourly true, the mode name Hourly and costMode 1, also for a stray 2 on the server",
+        hourlyOnTheWire(true), "true Hourly 1 1")
+    T.eq("T2 (WC-T2) through the own WCRosterSyncEvent: the same", hourlyOnTheWire(false), "true Hourly 1 1")
 end)
 
 g_server, g_client, g_WorkerManager = nil, nil, nil

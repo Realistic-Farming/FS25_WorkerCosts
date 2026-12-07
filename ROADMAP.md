@@ -86,3 +86,11 @@
 - [x] The hours a helper worked since the last midnight are now kept when the game is saved, and billed at the next midnight after a load. Before, a save, quit and load before midnight dropped them, so that work was never billed. The wage books (the monthly salary file and the new unsettled-wages file) are now written only by the game save, not by roster commands during play, so a quit without saving cannot bill the same hours twice.
 - [x] Tests: `WC-T9-save_unsettled_wages_test.lua` (22 rows); mutation battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11 killed (M1 is the code before this change); full suite 382 rows pass.
 - [~] Not proved: multiplayer and a dedicated server.
+
+## 2026-12-07: the Per Hectare cost mode is removed (#167)
+
+- [x] Hourly is the only cost mode. Per Hectare charged nothing: it read the worked area from `job:getLastHa()`, which no FS25 job has, and Worker Costs still dropped the game's own helper fee. A change to it just before midnight also made the day's hourly wages free.
+- [x] A save that had Per Hectare loads as Hourly, with one log line and one notice. The next settings save writes Hourly. No screen shows the Cost Mode row any more (Wage Settings tab, General Settings, the Realistic Farming page, SettingsHub). The console command `WorkerCostsSetCostMode` stays and changes nothing.
+- [x] Tests: `WC-T2-remove_per_hectare_test.lua` (40 rows; 29 fail with the `development` code); MAINT-271, MAINT-290 and WC-T4 reworked; mutation battery `tools/test/mutate_wc_t2_remove_per_hectare.py`, 26 of 26 killed; full suite 445 rows pass.
+- [x] In game, single player: `development` 9 passed and 9 failed, this change 18 of 18 (the Realistic Farming page built by another suite mod) and 17 of 17 (built by Worker Costs alone).
+- [~] Not proved: multiplayer and a dedicated server.

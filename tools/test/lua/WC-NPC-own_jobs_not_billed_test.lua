@@ -138,7 +138,8 @@ do
     j.isRunning = false
     run(sys, 12)
     T.eq("F1 an NPC job that ends leaves nothing to bill", #charges, 0)
-    world({ npcJob(1), false })
-    local ok = pcall(function() system():getActiveWorkers() end)
-    T.ok("F2 a stray non-table entry in the job list does not crash the exemption", WorkerSystem._isNpcFreeJob(nil) == false and WorkerSystem._isNpcFreeJob("x") == false, tostring(ok))
+    world({ npcJob(1), false, newJob(1) })
+    local ok, list = pcall(function() return system():getActiveWorkers() end)
+    T.ok("F2 a stray non-table entry in the job list does not crash the list, and the exemption reads it as priced",
+        ok and #list == 1 and WorkerSystem._isNpcFreeJob(nil) == false and WorkerSystem._isNpcFreeJob("x") == false, tostring(ok) .. " " .. tostring(list))
 end

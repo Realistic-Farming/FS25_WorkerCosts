@@ -475,8 +475,13 @@ local function paintDashboard(container, lightOnly)
     end
     local hrs = math.floor(remaining / 3600000)
     local mins = math.floor((remaining % 3600000) / 60000)
-    setText(findDescendant(container, "wcDashCountdown"),
-        labeled(tr("wc_label_next_payment", "Next Payment"), string.format("%d:%02d", hrs, mins)))
+    local countdown = labeled(tr("wc_label_next_payment", "Next Payment"), string.format("%d:%02d", hrs, mins))
+    -- WC-166: unpaid wages and the day from which no new helper starts.
+    local debtLine = ws.getWageDebtLine and ws:getWageDebtLine() or nil
+    if debtLine ~= nil then
+        countdown = countdown .. "  |  " .. debtLine
+    end
+    setText(findDescendant(container, "wcDashCountdown"), countdown)
     -- Farm balance intentionally omitted on Esc (Wizard LOCK).
 end
 

@@ -143,6 +143,8 @@ function WorkerSystem:initialize()
 
         -- Disable the game's built-in worker cost deductions to prevent double-charging
         self:installGameHook()
+        -- WC-166: the block on new helper starts while wages are unpaid.
+        self:installWageDebtHooks()
 
         self.isInitialized = true
         Logging.info("[Worker Costs] Worker System initialized. Mode: %s, Base Rate: $%d",
@@ -865,6 +867,9 @@ function WorkerSystem:update(dt)
     -- Phase 3: daily housekeeping (overtime reset + idle fatigue recovery).
     self:onDayChange()
 
+    -- WC-166: unpaid-wage warnings and old unpaid parts.
+    self:tickWageDebt()
+
     -- Monthly salary: check if the last day of the month has just been reached
     if self.settings.monthlySalaryEnabled then
         self:checkMonthEnd()
@@ -1140,7 +1145,10 @@ function WorkerSystem:triggerMonthlySalaryDialog(month)
 
     -- Store the billId so Pay/Decline bind to THIS exact frozen bill, never to
     -- whichever object happens to be pending when the button is clicked.
-    self.pendingSalary = { billId = bill.id, entries = entries, total = total, month = month }
+    -- WC-166: issuedDay is the due day of the bill on the game calendar; a Decline or a
+    -- Pay with too little money makes a debt due on that day.
+    self.pendingSalary = { billId = bill.id, entries = entries, total = total, month = month,
+        issuedDay = self:_calendarDay() }
 
     if g_gui and g_client then
         self:showSalaryDialog(entries, total, month)
@@ -1269,6 +1277,10 @@ function WorkerSystem:showSalaryDialog(entries, total, month)
         function() capturedSelf:executeMonthlySalaryPayment() end,
         function() capturedSelf:declineMonthlySalary() end
     )
+    -- WC-166: the debt from before, with its block day, shown on the dialog.
+    if g_wcSalaryDialog.setDebtLine ~= nil then
+        g_wcSalaryDialog:setDebtLine(self:getWageDebtLine())
+    end
 
     -- Use showDialog, not showGui.
     -- showGui replaces the entire screen and requires the GUI stack to be idle —
@@ -1293,8 +1305,9 @@ function WorkerSystem:executeMonthlySalaryPayment()
     end
     local billId = self.pendingSalary.billId
     local month  = self.pendingSalary.month
+    local dueDay = self.pendingSalary.issuedDay
     self.pendingSalary = nil
-    self:paySalaryBill(billId, month)
+    self:paySalaryBill(billId, month, dueDay)
 end
 
 --- Pay the UNPAID parts of one specific frozen bill. Each farm part retires exactly
@@ -1305,17 +1318,22 @@ end
 --- success boolean, so we validate farm/server before mutating and never fabricate).
 ---@param billId number|nil
 ---@param month number|nil  for the log line only
-function WorkerSystem:paySalaryBill(billId, month)
+---@param dueDay number|nil  the due day of the bill (WC-166), for a part that becomes a debt
+function WorkerSystem:paySalaryBill(billId, month, dueDay)
     local bill = billId and self.salaryBills[billId]
     if bill == nil then
         return
     end
 
-    local paidTotal, paidFarms = 0, 0
+    local paidTotal, paidFarms, debtTotal = 0, 0, 0
     for _, part in ipairs(bill.parts) do
         if part.status == WorkerSystem.PART_UNPAID and (part.remaining or 0) > 0 then
             local fid = self:_resolveBillingFarmId(part.farmId)
-            if fid ~= nil then
+            local shortAmount = part.remaining
+            if fid ~= nil and self:_shortPayIntoDebt(part, dueDay) then
+                -- WC-166: too little money. Nothing is charged; the bill is a debt.
+                debtTotal = debtTotal + shortAmount
+            elseif fid ~= nil then
                 self._isProcessingPayment = true
                 local ok, err = pcall(function()
                     g_currentMission:addMoney(-part.remaining, fid, MoneyType.OTHER, false)
@@ -1337,6 +1355,11 @@ function WorkerSystem:paySalaryBill(billId, month)
 
     if self:_billFullyResolved(bill) then
         self.salaryBills[billId] = nil
+    end
+
+    if debtTotal > 0 then
+        self:log("Monthly salary bill %s: not enough money, %d is now a debt", tostring(billId), debtTotal)
+        self:noticeWageDebtStarted(self:_debtFarmId())
     end
 
     if paidTotal > 0 then
@@ -1361,30 +1384,30 @@ function WorkerSystem:declineMonthlySalary()
     local billId = self.pendingSalary.billId
     local total  = self.pendingSalary.total
     local month  = self.pendingSalary.month
+    local dueDay = self.pendingSalary.issuedDay
     self.pendingSalary = nil
 
+    -- WC-166: the part of the farm that this machine can owe becomes a debt (the bill
+    -- plus one 20% late charge, due on the bill's day). Any other part returns to accrual
+    -- as before and keeps the old next-bill 20%.
+    local debtAdded, returned = 0, false
     local bill = billId and self.salaryBills[billId]
     if bill then
-        for _, part in ipairs(bill.parts) do
-            if part.status == WorkerSystem.PART_UNPAID then
-                for _, row in ipairs(part.baseRows or {}) do
-                    self:_accrueRow(part.farmId, row.key, row.name, row.amount)
-                end
-                -- This part's obligation is back in accrual; it no longer owes on the bill.
-                part.remaining = 0
-                part.status = WorkerSystem.PART_PAID  -- resolved-off-bill (moved to accrual)
-            end
-        end
+        debtAdded, returned = self:_declineIntoDebt(bill, dueDay)
         -- Drop the bill once nothing on it still owes (PAID/returned parts only).
         if self:_billFullyResolved(bill) then
             self.salaryBills[billId] = nil
         end
     end
 
-    self.declinedLastMonth = true
-    self:log("Monthly salary DECLINED: month=%s, total=$%d — penalty applies next bill", tostring(month), total)
+    if returned then
+        self.declinedLastMonth = true
+    end
+    self:log("Monthly salary DECLINED: month=%s, total=$%d, debt added=$%d", tostring(month), total, debtAdded)
 
-    if self.settings.showNotifications then
+    if debtAdded > 0 then
+        self:noticeWageDebtStarted(self:_debtFarmId())
+    elseif returned and self.settings.showNotifications then
         local money = g_i18n and g_i18n:formatMoney(total, 0, true, true) or tostring(total)
         self:showNotification("Monthly Salary Declined",
             string.format("Warning: %s salary declined — workers will demand 20%% more next month!", money))
@@ -1842,6 +1865,21 @@ function WorkerSystem:getPayrollObligations(farmId, horizon)
                 componentIds    = { "bill:" .. tostring(bill.id) },
             }
         end
+    end
+
+    -- 1b) WC-166: an unpaid-wage debt is due now, like an issued unpaid bill.
+    local owedDebt = self:getWageDebt(farmId)
+    if owedDebt ~= nil and withinHorizon(asOf.monotonicDay, asOf.timeOfDayMs) then
+        result.events[#result.events + 1] = {
+            sourceKey       = "payroll:debt:" .. tostring(farmId),
+            dueDay          = asOf.monotonicDay,
+            dueTimeMs       = asOf.timeOfDayMs,
+            timingBasis     = "ISSUED_DUE_NOW",
+            fixedAmount     = owedDebt,
+            estimatedAmount = 0,
+            basis           = "ISSUED_BILL",
+            componentIds    = { "debt:" .. tostring(farmId) },
+        }
     end
 
     -- 2) Unbilled measured accrual for this farm: one event at the next payable last day

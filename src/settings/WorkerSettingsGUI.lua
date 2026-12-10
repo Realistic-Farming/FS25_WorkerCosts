@@ -40,6 +40,7 @@ function WorkerSettingsGUI:registerConsoleCommands()
     addConsoleCommand("WorkerCostsRoster", "Open/close the clickable roster panel (hire/fire/assign)", "consoleCommandRosterPanel", self)
     addConsoleCommand("WorkerCostsGrantXP", "TESTING: add XP (=hours) to all roster workers; recomputes level (Experienced=40, Master=160)", "consoleCommandGrantXP", self)
     addConsoleCommand("WorkerCostsHire", "Hire a worker by name (Pro-Staff)", "consoleCommandHire", self)
+    addConsoleCommand("WorkerCostsPayDebt", "Pay the unpaid wages your farm owes (all or nothing)", "consoleCommandPayDebt", self)
     addConsoleCommand("WorkerCostsFire", "Fire a worker by id; pays severance (Pro-Staff)", "consoleCommandFire", self)
     addConsoleCommand("WorkerCostsAssign", "Pin worker <id> to the vehicle you are seated in (Pro-Staff)", "consoleCommandAssign", self)
     addConsoleCommand("WorkerCostsUnassign", "Remove worker <id>'s vehicle pin (Pro-Staff)", "consoleCommandUnassign", self)
@@ -77,6 +78,7 @@ function WorkerSettingsGUI:consoleCommandHelp()
     print("WorkerCostsGrantXP <xp> - TESTING: grant XP to all workers")
     print("WorkerCostsHire <name> - Hire a worker")
     print("WorkerCostsFire <id> - Fire a worker (pays severance)")
+    print("WorkerCostsPayDebt - Pay the unpaid wages your farm owes")
     print("WorkerCostsAssign <id> - Pin worker to your current vehicle")
     print("WorkerCostsUnassign <id> - Remove a worker's vehicle pin")
     print("WorkerCostsDiagnostic - Run full diagnostic report")
@@ -367,6 +369,25 @@ function WorkerSettingsGUI:consoleCommandHire(name)
     end
     mgr:hireWorker(slot)
     return string.format("Hire request sent for '%s' (slot %d)", name, slot)
+end
+
+function WorkerSettingsGUI:consoleCommandPayDebt()
+    local mgr = g_WorkerManager
+    local ws = mgr and mgr.workerSystem
+    if ws == nil then
+        return "Error: Worker Costs Mod not initialized"
+    end
+    local farmId = ws:_debtFarmId()
+    local owed = ws:getWageDebt(farmId)
+    if owed == nil then
+        return "No wages are owed"
+    end
+    local paid, reason = ws:payWageDebt(farmId)
+    if paid then
+        return string.format("Paid the wages owed: %d", owed)
+    end
+    return reason == "funds" and string.format("Not enough money to pay the wages owed (%d)", owed)
+        or "The wages owed could not be paid"
 end
 
 function WorkerSettingsGUI:consoleCommandFire(idStr)

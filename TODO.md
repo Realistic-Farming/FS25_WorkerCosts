@@ -96,3 +96,13 @@
 - [x] Bar `WC-T9-save_unsettled_wages_test.lua`; battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11.
 - [ ] Restored rows are priced without the helper's skill factor (no job object), like dismissed rows today.
 - [ ] The dashboard estimate does not show restored rows until they are billed at midnight.
+
+## 2026-12-10: unpaid wages become a debt (#166)
+
+- [x] New `src/WorkerWageDebt.lua` (sourced in `src/main.lua`): the debt book `WorkerSystem.wageDebt[farmId] = { owed, dueDay }`, `getWageDebt`, `addWageDebt`, `isWageBlocked`, `payWageDebt`, `tickWageDebt` (warnings, adoption of an old unpaid part), `saveWageDebt` and `loadWageDebt` (`workerWageDebt.xml`, written by `WorkerManager:saveWageBooks`, read after the monthly state), and the block: wrappers on `getIsStartable` of the five game job classes, on `getIsLooping` of AIJobDeliver and AIJobLoadAndDeliver, on `AISystem:startJob` (raises an error), and on `ADInputManager:input_start_stop` (installed when AutoDrive's class exists). Each wrapper reads the live system through `g_WorkerManager`, and an engine class is patched once per session.
+- [x] `src/WorkerSystem.lua`: `declineMonthlySalary` and `paySalaryBill` make the debt (a part of another farm still returns to the accrual with the old next-bill 20%); `pendingSalary.issuedDay`; the debt line on the salary window; the payroll reader. `src/WorkerManager.lua`: `_doHire` refuses a blocked farm. Roster panel Pay button, `WorkerCostsPayDebt`, and the owed line on the Esc page.
+- [x] Bar `WC-166-unpaid_wages_debt_test.lua`; battery `tools/test/mutate_wc_166_unpaid_wages_debt.py`, 43 of 43; `tools/test/l10n-debt-keys.mjs`. The `--!load:` lines of the other bars that load `WorkerSystem.lua` now also load `WorkerWageDebt.lua`.
+- [~] In game (owed): TESTING row for this change; the Pay button and the owed line on the Esc page are drawn UI that the bar does not draw.
+- [ ] Each farm's own debt in multiplayer (a later proposal): a host that changes farm frees the old farm's debt; a client player on the host's farm is refused by a debt only the host sees.
+- [ ] AutoDrive's own `startAutoDrive` (a dispatch or a script, not the Start button) is not guarded; neither is a drive that Courseplay hands to AutoDrive.
+- [ ] The notices of the debt are not gated by the Notifications setting (a refusal must say why); the older notices in `WorkerSystem.lua` are still hard-coded English (WC-T11).

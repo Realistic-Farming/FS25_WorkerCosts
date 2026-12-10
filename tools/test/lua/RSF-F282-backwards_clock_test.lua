@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua
 -- RSF-F282, WorkerCosts half: a clock set backwards inside one day is not worked time.
 -- Before this repair consumeInGameMs read any negative span as a midnight wrap and
 -- added a day to it, so a set from 20:00 back to 10:00 billed every hired worker for

@@ -86,3 +86,9 @@
 - [x] The hours a helper worked since the last midnight are now kept when the game is saved, and billed at the next midnight after a load. Before, a save, quit and load before midnight dropped them, so that work was never billed. The wage books (the monthly salary file and the new unsettled-wages file) are now written only by the game save, not by roster commands during play, so a quit without saving cannot bill the same hours twice.
 - [x] Tests: `WC-T9-save_unsettled_wages_test.lua` (22 rows); mutation battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11 killed (M1 is the code before this change); full suite 382 rows pass.
 - [~] Not proved: multiplayer and a dedicated server.
+
+## 2026-12-10: NPC Favor's own jobs are not billed
+
+- [x] A neighbour's field work from NPC Favor runs as an AI job on a real farm (it borrows the farm so that the job can own the field) and sets its own price getter on the job to 0. That only stopped the game's own fee. Worker Costs bills by the job's farm, so the borrowed farm paid wages for the neighbour's work. Such a job is not billed now. A job class priced at 0 for another reason (Courseplay at a 0% wage) is still billed.
+- [x] Tests: `WC-NPC-own_jobs_not_billed_test.lua` (15 rows; 8 fail with the `development` `WorkerSystem.lua`, and the rest stops on a Lua error); mutation battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13 killed.
+- [~] Not proved: multiplayer and a dedicated server.

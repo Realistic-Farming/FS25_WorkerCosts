@@ -96,3 +96,10 @@
 - [x] Bar `WC-T9-save_unsettled_wages_test.lua`; battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11.
 - [ ] Restored rows are priced without the helper's skill factor (no job object), like dismissed rows today.
 - [ ] The dashboard estimate does not show restored rows until they are billed at midnight.
+
+## 2026-12-10: NPC Favor's own jobs are not billed
+
+- [x] `src/WorkerSystem.lua`: `WorkerSystem._isNpcFreeJob(job)` (a getter set on the job object, `rawget`, that returns a number of 0 or less); `getActiveWorkers` skips such a job, so billing, the estimate and the screens agree.
+- [x] Bar `WC-NPC-own_jobs_not_billed_test.lua`; battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13.
+- [ ] `WorkerJobTracker` still binds a roster worker to an NPC job, so that worker gains XP and fatigue unpaid. Not part of this fix.
+- [ ] The free job is found by its shape (a getter on the job object). A marker set by NPC Favor would be sturdier, but needs both mods to change together.

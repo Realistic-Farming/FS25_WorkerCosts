@@ -76,6 +76,7 @@ local function world(opts)
     vehicle = { getFullName = function() return "Tractor" end }
     job = { isRunning = opts.running ~= false, startedFarmId = opts.farm or 1, vehicleParameter = { getVehicle = function() return vehicle end } }
     g_currentMission = {
+        time = 0,
         environment = env,
         isMissionStarted = true,
         missionInfo = { savegameDirectory = SAVE_DIR },

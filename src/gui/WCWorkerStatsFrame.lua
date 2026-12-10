@@ -69,9 +69,9 @@ function WCWorkerStatsFrame:refreshLive()
     local workers     = ws:getActiveWorkers()
     local workerCount = #workers
     local rate        = settings:getWageRate()
-    -- Rule 10: one settlement period = one in-game day = 0.5 billed hours,
-    -- the same magnitude the old 30-real-minute interval showed here.
-    local intervalHrs = WorkerSystem.BILLED_HOURS_PER_DAY
+    -- One settlement period = one in-game day; a helper that works all of it works
+    -- 24 / time scale operating hours (WC-165), the hours the bill counts.
+    local intervalHrs = ws:getOperatingHoursPerGameDay()
     local isHourly    = (settings.costMode == Settings.COST_MODE_HOURLY)
 
     -- Active worker count (big)

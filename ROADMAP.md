@@ -86,3 +86,10 @@
 - [x] The hours a helper worked since the last midnight are now kept when the game is saved, and billed at the next midnight after a load. Before, a save, quit and load before midnight dropped them, so that work was never billed. The wage books (the monthly salary file and the new unsettled-wages file) are now written only by the game save, not by roster commands during play, so a quit without saving cannot bill the same hours twice.
 - [x] Tests: `WC-T9-save_unsettled_wages_test.lua` (22 rows); mutation battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11 killed (M1 is the code before this change); full suite 382 rows pass.
 - [~] Not proved: multiplayer and a dedicated server.
+
+## 2026-12-10: helpers bill the operating hour (the clock only)
+
+- [x] A helper job is billed for each real hour that it runs (the operating hour), no longer 0.5 hours for each game day. The bill is still made at midnight on the game calendar. Before, the same job cost more at every higher time scale although the vehicle works the same real time. Decided for AI helper usage only (Realistic-Farming/FS25_TimeGuard#11, Worker Costs #165); what a player or a farm earns or pays per game hour stays on the game calendar.
+- [x] Tests: `WC-165-operating_hour_test.lua` (19 rows; 16 fail with the `development` `WorkerSystem.lua`); five rows of `RSF-F282-backwards_clock_test.lua` changed (a clock set by the console is no work); mutation battery `tools/test/mutate_wc165_operating_hour.py`, 15 of 15 killed.
+- [ ] Not decided and not in this change: the wage level, overtime, AutoDrive billing and which jobs are free.
+- [~] Not proved: multiplayer and a dedicated server.

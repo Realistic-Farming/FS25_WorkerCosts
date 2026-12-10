@@ -38,6 +38,13 @@ WorkerSystem.DAY_MS = 24 * 60 * 60 * 1000  -- in-game milliseconds in one in-gam
 -- in-game day. One full in-game day of work therefore bills exactly 0.5 hours,
 -- keeping every rate setting and 1x wage magnitude identical to the old system.
 WorkerSystem.BILLED_HOURS_PER_DAY = 0.5
+-- Time Guard #11 / Worker Costs #165, the one written exception to rule 10: the
+-- USAGE of AI helper work is measured on the clock that moves the work (real time),
+-- and settles on the game calendar. The unit is the operating hour: one real hour
+-- of a running AI job. It covers AI helper usage only. BILLED_HOURS_PER_DAY above
+-- no longer prices wages; it keeps the daily overtime counter and the fallback of
+-- the estimate on the old scale (overtime is not decided by #165).
+WorkerSystem.MS_PER_OPERATING_HOUR = 60 * 60 * 1000
 -- Phase 5 severance: one-off payout when firing. Senior workers cost more to let go.
 WorkerSystem.SEVERANCE_HOURS        = 16
 WorkerSystem.SEVERANCE_LEVEL_FACTOR = { [1] = 1.0, [2] = 1.5, [3] = 2.0, [4] = 2.5 }  -- [4] Legendary (locked)
@@ -54,7 +61,7 @@ function WorkerSystem.new(settings, roster)
     self.settings = settings
     self.roster = roster       -- Phase 3: source of level/fatigue for the wage pipeline
     self.activeWorkers = {}
-    self.workerHours = {}      -- accumulated billed hours per vehicleId since last settlement (in-game derived, see BILLED_HOURS_PER_DAY)
+    self.workerHours = {}      -- accumulated billed hours per vehicleId since last settlement (operating hours: real time of a running job, WC-165)
     self.workerPremiumHours = {} -- WC-T4: the same hours, each frame weighted by the night/rain factor of that frame
     self.workerPremiumHectares = {} -- WC-T4: the same for hectares (per-hectare mode)
     self.workerHectares = {}   -- accumulated hectares per vehicleId since last settlement
@@ -138,6 +145,7 @@ function WorkerSystem:initialize()
         -- Reset the in-game clock trackers so the first update after (re)init
         -- only records a baseline instead of billing a stale span.
         self.lastAbsoluteGameTimeMs = nil
+        self.lastMissionTimeMs = nil
         self.lastSettledDay = -1
         self.lastSettledMonotonicDay = -1
 
@@ -441,9 +449,9 @@ end
 ---@return number  estimated cost in $ for this settlement period
 function WorkerSystem:getEstimatedIntervalCost(workerCount)
     local workers = self:getActiveWorkers()
-    -- One settlement period = one in-game day = BILLED_HOURS_PER_DAY billed
-    -- hours, the same magnitude the old 30-real-minute interval projected.
-    local intervalHours = WorkerSystem.BILLED_HOURS_PER_DAY
+    -- One settlement period = one in-game day. A helper that runs through all of it
+    -- works 24 / time scale operating hours (the same hours the bill will count).
+    local intervalHours = self:getOperatingHoursPerGameDay()
     local isHourly = (self.settings.costMode == Settings.COST_MODE_HOURLY)
     local total = 0
 
@@ -711,6 +719,39 @@ function WorkerSystem:chargeWage(workerId, workerName, amount, workType, silent,
     return true
 end
 
+--- Operating hours in one in-game day for a job that runs through all of it: the day is
+-- 24 game hours, the helper works in real time, so 24 / time scale real hours.
+-- Falls back to BILLED_HOURS_PER_DAY when no usable time scale is known (paused, 0).
+function WorkerSystem:getOperatingHoursPerGameDay()
+    local scale = nil
+    if g_currentMission and g_currentMission.getEffectiveTimeScale then
+        local ok, v = pcall(function() return g_currentMission:getEffectiveTimeScale() end)
+        if ok then scale = v end
+    end
+    if type(scale) == "number" and scale == scale and scale > 0 then
+        return 24 / scale
+    end
+    return WorkerSystem.BILLED_HOURS_PER_DAY
+end
+
+--- Real milliseconds the mission ran since the previous call (the operating-hour clock).
+-- g_currentMission.time is advanced by the engine with the unscaled frame time and only
+-- while the mission is running (BaseMission:update), so it stands still while the game
+-- is paused and does not depend on the time scale. First call: baseline, returns 0. A
+-- value that moved backwards (a new mission) bills nothing and re-baselines.
+function WorkerSystem:consumeOperatingMs()
+    local now = g_currentMission and g_currentMission.time
+    if type(now) ~= "number" or now ~= now then
+        return 0
+    end
+    local last = self.lastMissionTimeMs
+    self.lastMissionTimeMs = now
+    if last == nil or now < last then
+        return 0
+    end
+    return now - last
+end
+
 --- In-game milliseconds elapsed since the previous call (rule 10 clock source).
 -- Uses the absolute in-game clock currentMonotonicDay * DAY_MS + dayTime:
 -- currentMonotonicDay is the counter the base game uses for day arithmetic
@@ -765,6 +806,7 @@ function WorkerSystem:update(dt)
     end
 
     if not self.settings.enabled or not self.isInitialized then
+        self.lastMissionTimeMs = nil   -- a disabled span is not operating time
         return
     end
 
@@ -783,6 +825,10 @@ function WorkerSystem:update(dt)
     -- billedHours = inGameMsWorked / DAY_MS * BILLED_HOURS_PER_DAY, i.e. one
     -- full in-game day of work bills 0.5 hours, exactly what the old
     -- 30-real-minute interval billed per in-game day at 1x speed.
+    -- Time Guard #11 / Worker Costs #165: wages count OPERATING hours, real time of a running
+    -- job (consumeOperatingMs). The daily overtime counter below keeps the old game-day
+    -- scale, so overtime fires as before.
+    local operatingHoursThisFrame = self:consumeOperatingMs() / WorkerSystem.MS_PER_OPERATING_HOUR
     local billedHoursThisFrame = inGameMsThisFrame / WorkerSystem.DAY_MS * WorkerSystem.BILLED_HOURS_PER_DAY
     -- WC-T4: the premium of THIS frame (sun and rain now), applied to the hours worked now.
     -- A clock set forward in one frame puts the whole jump on the factor of the moment
@@ -821,8 +867,8 @@ function WorkerSystem:update(dt)
             end
         end
 
-        self.workerHours[vehicleId] = self.workerHours[vehicleId] + billedHoursThisFrame
-        self.workerPremiumHours[vehicleId] = (self.workerPremiumHours[vehicleId] or 0) + billedHoursThisFrame * frameFactor
+        self.workerHours[vehicleId] = self.workerHours[vehicleId] + operatingHoursThisFrame
+        self.workerPremiumHours[vehicleId] = (self.workerPremiumHours[vehicleId] or 0) + operatingHoursThisFrame * frameFactor
         -- Phase 3 overtime: accumulate the day's billed hours (persists across
         -- jobs; reset only on day change, not at per-job settlement).
         self.workerDailyHours[vehicleId] = (self.workerDailyHours[vehicleId] or 0) + billedHoursThisFrame

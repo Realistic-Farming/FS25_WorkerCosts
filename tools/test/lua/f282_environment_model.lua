@@ -12,6 +12,8 @@
 -- branch, not something the source shows (MAINTENANCE row 102).
 F282Env = {}
 
+F282Env.DEFAULT_TIME_SCALE = 48
+
 function F282Env.new(opts)
     opts = opts or {}
     local day, hour = opts.day or 3, opts.hour or 8
@@ -45,6 +47,14 @@ end
 function F282Env.tick(env, ms)
     env.dayTime = env.dayTime + ms
     F282Env.updateTimeValues(env)
+    -- The mission clock (BaseMission:update, self.time + dt) runs on the unscaled frame
+    -- time. WC-165: the game ms of this tick took ms / timeScale real ms. The default
+    -- scale 48 is the one the old rule ("one game day is 30 real minutes") priced, so
+    -- the earlier bars keep their numbers; bars of WC-165 set env.timeScale.
+    local scale = env.timeScale or F282Env.DEFAULT_TIME_SCALE
+    if g_currentMission ~= nil and g_currentMission.environment == env and scale > 0 then
+        g_currentMission.time = (g_currentMission.time or 0) + ms / scale
+    end
 end
 
 --- :494-510 VERBATIM, isDelta false.

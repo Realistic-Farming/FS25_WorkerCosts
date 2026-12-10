@@ -96,3 +96,10 @@
 - [x] Bar `WC-T9-save_unsettled_wages_test.lua`; battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11.
 - [ ] Restored rows are priced without the helper's skill factor (no job object), like dismissed rows today.
 - [ ] The dashboard estimate does not show restored rows until they are billed at midnight.
+
+## 2026-12-10: helpers bill the operating hour (the clock only)
+
+- [x] `src/WorkerSystem.lua`: `consumeOperatingMs` reads real ms from `g_currentMission.time` (unscaled, frozen while paused); `update` accrues `workerHours` and `workerPremiumHours` in operating hours; the estimate projects `24 / time scale` hours for a whole game day. Settlement stays at midnight.
+- [ ] Overtime: the daily counter (`workerDailyHours`) keeps the old game-day scale on purpose, so it does not start to fire. With real hours the 8 hour limit would start to fire at low time scales..
+- [ ] Unsettled hours saved by an older version keep their old meaning (hours in the old unit) until the next midnight bills them.
+- [ ] XP and fatigue of the roster are counted in real hours already (`WorkerJobTracker`), so they already use this unit.

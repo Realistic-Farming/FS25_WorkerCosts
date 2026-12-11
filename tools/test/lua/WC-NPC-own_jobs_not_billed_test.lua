@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
 -- NPC Favor's own NPC jobs are not billed. NPC Favor runs a neighbour's field work as an
 -- AI job on a real farm (it borrows the farm to own the field) and puts a price getter on
 -- the job OBJECT that returns 0. That only zeroes the game's own fee, which this mod

@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua
 -- WC-T9: the day's unsettled wages survive a save and load. Before this repair the
 -- hours a helper worked since the last midnight lived only in WorkerSystem's runtime
 -- tables, so save, quit and load before midnight dropped them: the work was never
@@ -76,6 +76,7 @@ local function world(opts)
     vehicle = { getFullName = function() return "Tractor" end }
     job = { isRunning = opts.running ~= false, startedFarmId = opts.farm or 1, vehicleParameter = { getVehicle = function() return vehicle end } }
     g_currentMission = {
+        time = 0,
         environment = env,
         isMissionStarted = true,
         missionInfo = { savegameDirectory = SAVE_DIR },

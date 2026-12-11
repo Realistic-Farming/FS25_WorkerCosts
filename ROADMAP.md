@@ -86,3 +86,22 @@
 - [x] The hours a helper worked since the last midnight are now kept when the game is saved, and billed at the next midnight after a load. Before, a save, quit and load before midnight dropped them, so that work was never billed. The wage books (the monthly salary file and the new unsettled-wages file) are now written only by the game save, not by roster commands during play, so a quit without saving cannot bill the same hours twice.
 - [x] Tests: `WC-T9-save_unsettled_wages_test.lua` (22 rows); mutation battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11 killed (M1 is the code before this change); full suite 382 rows pass.
 - [~] Not proved: multiplayer and a dedicated server.
+
+## 2026-12-10: helpers bill the operating hour (the clock only)
+
+- [x] A helper job is billed for each real hour that it runs (the operating hour), no longer 0.5 hours for each game day. The bill is still made at midnight on the game calendar. Before, the same job cost more at every higher time scale although the vehicle works the same real time. Decided for AI helper usage only (Realistic-Farming/FS25_TimeGuard#11, Worker Costs #165); what a player or a farm earns or pays per game hour stays on the game calendar.
+- [x] Tests: `WC-165-operating_hour_test.lua` (19 rows; 16 fail with the `development` `WorkerSystem.lua`); five rows of `RSF-F282-backwards_clock_test.lua` changed (a clock set by the console is no work); mutation battery `tools/test/mutate_wc165_operating_hour.py`, 15 of 15 killed.
+- [ ] Not decided and not in this change: the wage level, overtime, AutoDrive billing and which jobs are free.
+
+## 2026-12-10: NPC Favor's own jobs are not billed
+
+- [x] A neighbour's field work from NPC Favor runs as an AI job on a real farm (it borrows the farm so that the job can own the field) and sets its own price getter on the job to 0. That only stopped the game's own fee. Worker Costs bills by the job's farm, so the borrowed farm paid wages for the neighbour's work. Such a job is not billed now. A job class priced at 0 for another reason (Courseplay at a 0% wage) is still billed.
+- [x] Tests: `WC-NPC-own_jobs_not_billed_test.lua` (15 rows; 8 fail with the `development` `WorkerSystem.lua`, and the rest stops on a Lua error); mutation battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13 killed.
+- [~] Not proved: multiplayer and a dedicated server.
+
+## 2026-12-06: a listen server bills the helpers of every farm (#163)
+
+- [x] On a listen server (a player hosts, others join), the AI helpers of the farms other than the host's farm cost nothing: the mod removed the game's helper fee for every farm but billed only the host's farm. Each farm's helpers are now billed to that farm, daily or monthly. Another farm's helper is billed with no roster level or fatigue (the roster binds only the host's helpers there; a dedicated server binds every farm's). Single player and a dedicated server are unchanged.
+- [x] What the host sees stays the host's farm: the worker list, the Month figure, the HUD notices and the salary dialog. In monthly mode another farm's part is paid when the bill is made (its players see no dialog), and the 20% after a Decline goes only to the farm that declined. A listen host does not bill a job under the id of a farm that does not exist.
+- [x] Tests: `WC-T1-listen_server_farms_test.lua` (84 rows; 33 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_t1_listen_server_farms.py`, 28 of 28 killed; full suite 487 rows pass.
+- [~] Not proved: a real multiplayer session with a second player (one machine only). The in-game test forces a listen-host-like state in single player.

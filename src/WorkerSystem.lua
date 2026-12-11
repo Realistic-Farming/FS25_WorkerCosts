@@ -356,6 +356,30 @@ function WorkerSystem:_proStaffWageModifier(farmId)
     return 1.0
 end
 
+--- True for a neighbour's own job from NPC Favor, which the farm must not pay for.
+-- NPC Favor runs a neighbour's field work as an AI job on a real farm (the job needs a
+-- farm that owns the field, so it borrows one), and it sets a price getter on that job
+-- OBJECT that returns 0 so the game charges nothing. That only stops the game's own fee.
+-- This mod replaces that fee and bills by the job's farm, so without this check the
+-- borrowed farm paid wages for the neighbour's work.
+-- Only that shape is free: a getter set on the job object (rawget) that returns a
+-- number of 0 or less. A job CLASS priced at 0 for another reason (Courseplay's wage
+-- setting at 0%, which the class getter reads) is still billed, and so is a getter that
+-- fails or returns no number (read as priced).
+-- @param job  an AI job
+-- @return boolean
+function WorkerSystem._isNpcFreeJob(job)
+    if type(job) ~= "table" then
+        return false
+    end
+    local own = rawget(job, "getPricePerMs")
+    if type(own) ~= "function" then
+        return false
+    end
+    local ok, price = pcall(own, job)
+    return ok and type(price) == "number" and price <= 0
+end
+
 --- The running helpers. forBilling true (update, processWorkerPayments): on a multiplayer
 --- server every real farm's helpers (WC-T1, src/WorkerListenHost.lua). No argument (the
 --- screens, the console list, the estimate): the local player's farm's helpers when this
@@ -401,6 +425,8 @@ function WorkerSystem:getActiveWorkers(forBilling)
             if self:_isRealFarmId(playerFarmId) and self:_isRealFarmId(jobFarmId) and jobFarmId ~= playerFarmId then
                 skip = true
             elseif jobFarmId ~= nil and not self:_isRealFarmId(jobFarmId) then
+                skip = true
+            elseif WorkerSystem._isNpcFreeJob(job) then
                 skip = true
             elseif forBilling and not self:_listenHostBillsFarm(jobFarmId) then
                 skip = true   -- WC-T1: a listen host bills another farm only when that farm exists

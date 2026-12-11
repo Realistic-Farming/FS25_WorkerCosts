@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
 -- WC-165: the unit of "hour worked" for AI helper usage is the OPERATING HOUR, one real
 -- hour of a running AI job, settled on the game calendar (Time Guard #11, the one written
 -- exception next to rule 10; Worker Costs #165). Before, a helper was billed

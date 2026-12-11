@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/gui/WCRosterPanel.lua, src/settings/WorkerSettingsGUI.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/gui/WCRosterPanel.lua, src/settings/WorkerSettingsGUI.lua
 -- WC-166: unpaid wages become a debt, and a farm with overdue wages cannot start new helpers.
 --
 -- Before this change Decline put the bill back into the accrual and the next bill took 20%

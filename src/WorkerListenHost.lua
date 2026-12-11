@@ -11,8 +11,11 @@
 -- sees keeps to the host's farm: the worker list, the Month figure, the HUD notices
 -- and the monthly salary dialog. The other farms' players see no salary dialog, so
 -- their part of a monthly bill is paid when the bill is made, as a dedicated server
--- pays every part. A Decline adds the 20% only to the next part of the farm that
--- declined (declinedFarmId, saved with the monthly book).
+-- pays every part. A Decline of the host's farm is a debt, as for any farm (WC-166:
+-- the bill plus one 20% late charge, no next-bill 20%). Only a Decline that no farm
+-- can owe (the host's player changed farm while the dialog waited) returns rows to
+-- accrual; its next-bill 20% goes only to the farm that declined (declinedFarmId, saved
+-- with the monthly book).
 --
 -- Single player keeps the local-farm filter: it also keeps the NPC helpers of a
 -- neighbour mod (a job of another farm id) off the player's bill (issue #32).

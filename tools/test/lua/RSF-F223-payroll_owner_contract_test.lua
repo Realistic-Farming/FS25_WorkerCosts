@@ -1,4 +1,4 @@
---!load: src/settings/Settings.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua
+--!load: src/settings/Settings.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
 -- RSF-F223 v0.2 / F225: payroll owner contract, Stage 3 proof DRAFT.
 -- Authoring only. This file has NOT been run as part of its drafting task.
 --

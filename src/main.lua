@@ -49,6 +49,7 @@ source(modDirectory .. "src/WorkerWageDebt.lua")  -- WC-166: unpaid wages become
 source(modDirectory .. "src/WorkerWagePremiums.lua")  -- WC-T4: night and rain premiums of the hours worked
 
 source(modDirectory .. "src/WorkerUnsettledWages.lua")  -- WC-T9: the day's unsettled wages across save and load
+source(modDirectory .. "src/WorkerListenHost.lua")  -- WC-T1: a listen server bills every farm's helpers
 source(modDirectory .. "src/WorkerJobTracker.lua")
 
 -- HireHallCore framework (FR0-FR4, Phase 1). Foundation first (defines the global

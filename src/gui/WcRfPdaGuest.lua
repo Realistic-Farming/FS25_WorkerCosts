@@ -665,7 +665,7 @@ local function paintWorkers(container, lightOnly)
 
     -- BUILD 18:26: wcStatsMode / wcStatsWage are gone; the wage MTOs on the same page carry them.
     local rate = settings:getWageRate()
-    local intervalHrs = (WorkerSystem and WorkerSystem.BILLED_HOURS_PER_DAY) or 0.5
+    local intervalHrs = (ws.getOperatingHoursPerGameDay and ws:getOperatingHoursPerGameDay()) or 0.5
     local isHourly = (settings.costMode == Settings.COST_MODE_HOURLY)
     local activeWorkers = ws:getActiveWorkers()
     local activeCount = #activeWorkers

@@ -178,8 +178,10 @@ end
 --- Decline: move every UNPAID part of this bill that this machine can owe into the
 --- debt. The other parts return to accrual, as Decline always did.
 ---@return number owedNow   the amount added to the debt
+---@return boolean returned  true when some part went back to accrual
+---@return number|nil declinedFarm  the real farm of the last returned part (WC-T1: it takes the 20%)
 function WorkerSystem:_declineIntoDebt(bill, dueDay)
-    local added, returned = 0, false
+    local added, returned, declinedFarm = 0, false, nil
     for _, part in ipairs(bill.parts or {}) do
         if part.status == WorkerSystem.PART_UNPAID then
             if self:_canOwe(part.farmId) then
@@ -196,10 +198,11 @@ function WorkerSystem:_declineIntoDebt(bill, dueDay)
                 part.remaining = 0
                 part.status = WorkerSystem.PART_PAID
                 returned = true
+                if self:_isRealFarmId(part.farmId) then declinedFarm = part.farmId end
             end
         end
     end
-    return added, returned
+    return added, returned, declinedFarm
 end
 
 --- Pay with too little money: the part becomes a debt at its amount, with no late

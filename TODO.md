@@ -106,3 +106,25 @@
 - [ ] Each farm's own debt in multiplayer (a later proposal): a host that changes farm frees the old farm's debt; a client player on the host's farm is refused by a debt only the host sees.
 - [ ] AutoDrive's own `startAutoDrive` (a dispatch or a script, not the Start button) is not guarded; neither is a drive that Courseplay hands to AutoDrive.
 - [ ] The notices of the debt are not gated by the Notifications setting (a refusal must say why); the older notices in `WorkerSystem.lua` are still hard-coded English (WC-T11).
+
+## 2026-12-10: helpers bill the operating hour (the clock only)
+
+- [x] `src/WorkerSystem.lua`: `consumeOperatingMs` reads real ms from `g_currentMission.time` (unscaled, frozen while paused); `update` accrues `workerHours` and `workerPremiumHours` in operating hours; the estimate projects `24 / time scale` hours for a whole game day. Settlement stays at midnight.
+- [ ] Overtime: the daily counter (`workerDailyHours`) keeps the old game-day scale on purpose, so it does not start to fire. With real hours the 8 hour limit would start to fire at low time scales..
+- [ ] Unsettled hours saved by an older version keep their old meaning (hours in the old unit) until the next midnight bills them.
+- [ ] XP and fatigue of the roster are counted in real hours already (`WorkerJobTracker`), so they already use this unit.
+
+## 2026-12-10: NPC Favor's own jobs are not billed
+
+- [x] `src/WorkerSystem.lua`: `WorkerSystem._isNpcFreeJob(job)` (a getter set on the job object, `rawget`, that returns a number of 0 or less); `getActiveWorkers` skips such a job, so billing, the estimate and the screens agree.
+- [x] Bar `WC-NPC-own_jobs_not_billed_test.lua`; battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13.
+- [ ] `WorkerJobTracker` still binds a roster worker to an NPC job, so that worker gains XP and fatigue unpaid. Not part of this fix.
+- [ ] The free job is found by its shape (a getter on the job object). A marker set by NPC Favor would be sturdier, but needs both mods to change together.
+
+## 2026-12-06: a listen server bills the helpers of every farm (#163)
+
+- [x] New `src/WorkerListenHost.lua` (sourced in `src/main.lua`): `_billsEveryFarm` (`missionDynamicInfo.isMultiplayer` on the server), `_isListenHost`, `_listenHostBillsFarm` (the farm must exist), `_isShownFarm`, `_isPaidWithoutDialog`, `_declinePenaltyApplies`, `_payPartsWithoutDialog`. `src/WorkerSystem.lua`: `getActiveWorkers(forBilling)`; `update` and `processWorkerPayments` bill every farm on a multiplayer server; the screens keep the local farm; host-only notices and Month figure; the monthly bill pays other farms' parts when it is made; the dialog lists unpaid parts with each part's own penalty; `declinedFarmId` (the farm whose rows the Decline returned) and each part's `penaltyApplied` saved in `workerMonthlySalary.xml`; `remapMergedFarms` moves the declining farm. `src/WorkerJobTracker.lua`: comment only.
+- [x] Bar `WC-T1-listen_server_farms_test.lua`; battery `tools/test/mutate_wc_t1_listen_server_farms.py`, 28 of 28.
+- [~] Multiplayer with a second player (owed): a listen host, a client of farm 2 with a helper, daily and monthly mode.
+- [ ] A client of another farm sees the host farm's synced figures (Month, estimate), as before; its farm's money falls with no notice to its players, as on a dedicated server.
+- [ ] On a listen host the job tracker binds roster workers only for the host's farm, so another farm's helper bills with no roster level or fatigue (a dedicated server binds every farm's helpers).

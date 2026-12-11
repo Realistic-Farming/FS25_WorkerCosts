@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/settings/SettingsManager.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/settings/WorkerSettingsUI.lua, src/settings/WorkerSettingsGUI.lua, src/settings/SettingsHubBridge.lua, src/gui/WCWageSettingsFrame.lua, src/gui/WcRfPdaGuest.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/settings/SettingsManager.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/settings/WorkerSettingsUI.lua, src/settings/WorkerSettingsGUI.lua, src/settings/SettingsHubBridge.lua, src/gui/WCWageSettingsFrame.lua, src/gui/WcRfPdaGuest.lua
 -- WC-T2: the Per Hectare cost mode is removed. It billed nothing: the accrual read
 -- job:getLastHa(), which no FS25 job has, so the area stayed 0, calculateLaborCost
 -- returned 0, and the addMoney hook still dropped the game's own helper fee. The

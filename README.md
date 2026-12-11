@@ -25,7 +25,7 @@
 
 In vanilla FS25, hired AI workers cost nothing. That makes labor a free resource — which kills any incentive to manage your workforce strategically.
 
-**Realistic Worker Costs** fixes that. Every AI worker you hire accumulates wages in real time and bills your farm at regular intervals. You choose how you want to pay them — by the hour or by the hectare — and you set the rate. Cheap labor, fair wages, or premium crew: the choice has consequences.
+**Realistic Worker Costs** fixes that. Every AI worker you hire accumulates wages in real time and bills your farm at regular intervals. You pay them by the hour, and you set the rate. Cheap labor, fair wages, or premium crew: the choice has consequences.
 
 The mod ships with a full **in-game manager UI** (accessible from the pause menu), integrates with the vanilla settings screen, and exposes everything via console commands.
 
@@ -35,7 +35,7 @@ The mod ships with a full **in-game manager UI** (accessible from the pause menu
 
 | | Feature | Detail |
 |---|---|---|
-| 💰 | **Two payment modes** | Hourly `$/h` or Per Hectare `$/ha` — switch at any time |
+| 💰 | **Hourly wages** | Every helper bills `$/h` for the time its job runs |
 | 📊 | **Three wage tiers** | Low · Medium · High — with a custom rate override |
 | 🧠 | **Skill-based multipliers** | Higher-skill workers earn 80 %–120 % of the base rate |
 | 🖥️ | **In-game manager** | Dedicated pause-menu tab with 4 pages: Dashboard, Wage Settings, Worker Stats, About |
@@ -59,7 +59,7 @@ The mod ships with a full **in-game manager UI** (accessible from the pause menu
 <details>
 <summary>More screenshots</summary>
 
-> *Wage Settings tab — configure cost mode, wage level, and see the live rate preview.*
+> *Wage Settings tab: configure the wage level, and see the live rate preview.*
 
 > *Worker Stats tab — per-worker cost breakdown refreshed every 500 ms.*
 
@@ -102,7 +102,7 @@ Open the pause menu → click the **Realistic Worker Costs** tab (the worker ico
 | Page | What's here |
 |------|-------------|
 | **Dashboard** | Live status: active workers, next payment countdown, farm balance |
-| **Wage Settings** | Cost mode, wage level, notifications, debug toggle, reset button |
+| **Wage Settings** | Wage level, notifications, debug toggle, reset button |
 | **Worker Stats** | Per-worker cost breakdown, refreshed every 500 ms |
 | **About** | How the mod works, wage reference table, current version |
 
@@ -115,7 +115,6 @@ The mod also injects a **Worker Costs Mod** section into `Pause → Settings →
 | Setting | Options | Default | Notes |
 |---------|---------|---------|-------|
 | **Mod Enabled** | On / Off | On | Master switch |
-| **Cost Mode** | Hourly / Per Hectare | Hourly | See [Wage System](#wage-system) |
 | **Wage Level** | Low / Medium / High | Medium | Ignored when Custom Rate > 0 |
 | **Custom Rate** | Any number ≥ 0 | 0 | Set to 0 to use Wage Level |
 | **Notifications** | On / Off | On | HUD popup on each payment |
@@ -146,13 +145,9 @@ wage = base_rate × hours_worked × skill_multiplier
 > **Example:** 3 workers on Medium, running for the full 5-minute interval:
 > `$25 × (5/60) hours × 1.0 skill × 3 workers = ~$6.25`
 
-### Per-Hectare Mode
+### Per-Hectare Mode (removed)
 
-```
-wage = base_rate × hectares_worked × skill_multiplier
-```
-
-Ideal for large field operations — you pay for output, not clock time. Note: implements that don't expose worked area data will report 0 ha and incur no charge.
+The Per Hectare mode was removed. It never charged anything: no FS25 helper job reports the area it worked, so the mode billed $0 and the game's own helper fee was still dropped. A save that had Per Hectare now bills by the hour. The first load shows one notice and writes one log line.
 
 ### Custom Rate
 
@@ -171,7 +166,7 @@ Open the console with the **`~`** key:
 | `WorkerCostsEnable` | Enable the mod |
 | `WorkerCostsDisable` | Disable the mod |
 | `WorkerCostsSetWageLevel 1\|2\|3` | `1` = Low · `2` = Medium · `3` = High |
-| `WorkerCostsSetCostMode 1\|2` | `1` = Hourly · `2` = Per Hectare |
+| `WorkerCostsSetCostMode` | Removed: prints that Hourly is the only cost mode |
 | `WorkerCostsSetNotifications true\|false` | Toggle payment HUD popups |
 | `WorkerCostsSetCustomRate <amount>` | Custom rate (`0` = use Wage Level) |
 | `WorkerCostsTestPayment` | Deduct a $100 test charge |
@@ -210,13 +205,6 @@ Settings are stored per-savegame at:
 Documents\My Games\FarmingSimulator2025\saves\savegame<N>\FS25_WorkerCostsMod.xml
 ```
 If that file is missing or can't be written, the mod falls back to defaults each load. Check folder permissions.
-
-</details>
-
-<details>
-<summary><strong>Per-hectare mode charges nothing</strong></summary>
-
-Not all implements expose worked-area data to the game's AI system. If the implement your worker is using doesn't report hectares, the mod has no area to bill — this is a limitation of the FS25 API, not a bug. Switch to Hourly mode for those workflows.
 
 </details>
 

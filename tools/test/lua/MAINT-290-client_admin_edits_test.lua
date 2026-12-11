@@ -31,6 +31,7 @@
 --   L0  a Notifications or Debug edit sends nothing
 --   S0  A's reset sends only the admin keys that changed, and every machine converges
 --   V0  a refused value (customRate 5000) is refused and logged once while the valid key in the same request applies
+--   V1  a client's costMode 2 (Per Hectare, removed by WC-T2) is refused and logged by the server's check
 --   R1  B (not master) edits through NetworkSync: refused, the server unchanged, B reverts at the 30 s resync
 --   P0  B's PDA apply with a stale admin widget writes only B's own keys and sends nothing
 --   S1  B's reset changes only its own two keys and sends nothing
@@ -41,7 +42,7 @@
 --   EV0 a refused value through the own event is answered at once
 --   EM0 a malformed request (an unknown key index) is refused and answered
 --
---!load: tools/test/lua/networksync_fixture/engine_stubs.lua, tools/test/lua/networksync_fixture/Logger.lua, tools/test/lua/networksync_fixture/RealisticFarmingSyncEvent.lua, tools/test/lua/networksync_fixture/NetworkSync.lua, src/settings/Settings.lua, src/settings/WorkerSettingsUI.lua, src/settings/WorkerSettingsGUI.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/integrations/WorkerNetworkSyncBridge.lua, src/settings/SettingsHubBridge.lua, src/gui/WCWageSettingsFrame.lua, src/gui/WcRfPdaGuest.lua
+--!load: tools/test/lua/networksync_fixture/engine_stubs.lua, tools/test/lua/networksync_fixture/Logger.lua, tools/test/lua/networksync_fixture/RealisticFarmingSyncEvent.lua, tools/test/lua/networksync_fixture/NetworkSync.lua, src/settings/Settings.lua, src/settings/WorkerSettingsUI.lua, src/settings/WorkerSettingsGUI.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/integrations/WorkerNetworkSyncBridge.lua, src/settings/SettingsHubBridge.lua, src/gui/WCWageSettingsFrame.lua, src/gui/WcRfPdaGuest.lua
 
 
 local INFO, WARN = {}, {}
@@ -98,7 +99,8 @@ local function on(machine, fn)
     return table.unpack(res, 2, res.n)
 end
 
-local SERVER_FILE = { enabled = true, costMode = 2, wageLevel = 1, customRate = 12.5, monthlySalaryEnabled = true,
+-- WC-T2: Hourly (1) is the only cost mode, so the changed values here are the wage level and the custom rate.
+local SERVER_FILE = { enabled = true, costMode = 1, wageLevel = 1, customRate = 12.5, monthlySalaryEnabled = true,
                       debugMode = false, showNotifications = true }
 local A_FILE = { debugMode = false, showNotifications = true }
 local B_FILE = { debugMode = true, showNotifications = false }
@@ -209,7 +211,7 @@ local function locks(...)
 end
 --- The wage settings tab on a machine: its six option widgets.
 local function wageTab(machine)
-    local f = setmetatable({ optEnabled = el(2), optCostMode = el(1), optWageLevel = el(2), optNotifications = el(2),
+    local f = setmetatable({ optEnabled = el(2), optWageLevel = el(2), optNotifications = el(2),
         optDebugMode = el(1), optMonthlySalary = el(2) }, { __index = WCWageSettingsFrame })
     on(machine, function() f:bindCallbacks() end)
     return f
@@ -217,7 +219,7 @@ end
 local function tabLocks(machine)
     local f = wageTab(machine)
     on(machine, function() f:refresh() end)
-    return locks(f.optEnabled, f.optCostMode, f.optWageLevel, f.optMonthlySalary) .. " own "
+    return locks(f.optEnabled, f.optWageLevel, f.optMonthlySalary) .. " own "
         .. locks(f.optNotifications, f.optDebugMode)
 end
 local PDA_OPTS = { "wcOptEnabled", "wcOptCostMode", "wcOptWageLevel", "wcOptMonthlySalary", "wcOptNotifications", "wcOptDebugMode" }
@@ -229,19 +231,19 @@ end
 local function pdaLocks(machine)
     local container, E = pdaContainer()
     on(machine, function() WcRfPdaGuest.onShow(container, false) end)
-    return locks(E.wcOptEnabled, E.wcOptCostMode, E.wcOptWageLevel, E.wcOptMonthlySalary) .. " own "
+    return locks(E.wcOptEnabled, E.wcOptWageLevel, E.wcOptMonthlySalary) .. " own "
         .. locks(E.wcOptNotifications, E.wcOptDebugMode)
 end
 --- The game's settings screen rows at a later open (inject's already-injected path): its states and locks.
 local function rowsAtReopen(machine)
     return on(machine, function()
         local ui = WorkerSettingsUI.new(machine.wm.settings)
-        ui.enabledOption, ui.debugOption, ui.costModeOption = el(1), el(1), el(1)
+        ui.enabledOption, ui.debugOption = el(1), el(1)
         ui.wageLevelOption, ui.notificationsOption, ui.monthlySalaryOption = el(1), el(1), el(1)
         ui.injected = true
         ui:inject()
-        return ui.costModeOption.state .. "/" .. ui.wageLevelOption.state .. " "
-            .. locks(ui.enabledOption, ui.costModeOption, ui.wageLevelOption, ui.monthlySalaryOption) .. " own "
+        return ui.wageLevelOption.state .. " "
+            .. locks(ui.enabledOption, ui.wageLevelOption, ui.monthlySalaryOption) .. " own "
             .. locks(ui.notificationsOption, ui.debugOption)
     end)
 end
@@ -266,18 +268,18 @@ group("N", function()
     on(server, function() server.ns:syncNow(WorkerNetworkSyncBridge.MODULE_ID) end)
     settle()
     T.eq("N0 (then the first FULL gives both clients the server's settings)", five(A.wm.settings) .. " " .. five(B.wm.settings),
-        "true/2/1/12.5/true true/2/1/12.5/true")
+        "true/1/1/12.5/true true/1/1/12.5/true")
 
-    T.eq("U1 the wage settings tab: the four admin options unlocked on the host", tabLocks(server), "false/false/false/false own nil/nil")
-    T.eq("U1 unlocked for a master client", tabLocks(A), "false/false/false/false own nil/nil")
-    T.eq("U1 locked for a client that is not master, its own two untouched", tabLocks(B), "true/true/true/true own nil/nil")
-    T.eq("U2 the game's settings screen rows at a later open: the synced cost mode and wage level, unlocked on the host",
-        rowsAtReopen(server), "2/1 false/false/false/false own nil/nil")
-    T.eq("U2 unlocked for a master client", rowsAtReopen(A), "2/1 false/false/false/false own nil/nil")
-    T.eq("U2 locked for a client that is not master", rowsAtReopen(B), "2/1 true/true/true/true own nil/nil")
-    T.eq("U3 the PDA page: unlocked on the host", pdaLocks(server), "false/false/false/false own nil/nil")
-    T.eq("U3 unlocked for a master client", pdaLocks(A), "false/false/false/false own nil/nil")
-    T.eq("U3 locked for a client that is not master", pdaLocks(B), "true/true/true/true own nil/nil")
+    T.eq("U1 the wage settings tab: the three admin options unlocked on the host", tabLocks(server), "false/false/false own nil/nil")
+    T.eq("U1 unlocked for a master client", tabLocks(A), "false/false/false own nil/nil")
+    T.eq("U1 locked for a client that is not master, its own two untouched", tabLocks(B), "true/true/true own nil/nil")
+    T.eq("U2 the game's settings screen rows at a later open: the synced wage level, unlocked on the host",
+        rowsAtReopen(server), "1 false/false/false own nil/nil")
+    T.eq("U2 unlocked for a master client", rowsAtReopen(A), "1 false/false/false own nil/nil")
+    T.eq("U2 locked for a client that is not master", rowsAtReopen(B), "1 true/true/true own nil/nil")
+    T.eq("U3 the PDA page: unlocked on the host", pdaLocks(server), "false/false/false own nil/nil")
+    T.eq("U3 unlocked for a master client", pdaLocks(A), "false/false/false own nil/nil")
+    T.eq("U3 locked for a client that is not master", pdaLocks(B), "true/true/true own nil/nil")
 
     -- B1: A's own wage settings tab, its real click handler.
     local r0 = #W.reads
@@ -304,7 +306,7 @@ group("N", function()
     on(A, function() tabA:onClickReset() end)
     settle()
     T.eq("S0 A's reset sends only the admin keys that differ from the server's (enabled and monthly salary are already the defaults)",
-        readsSince(r2), "A:WorkerCosts_SetSettings(costMode=1,wageLevel=2,customRate=0)")
+        readsSince(r2), "A:WorkerCosts_SetSettings(wageLevel=2,customRate=0)")
     T.eq("S0 and every machine converges on the defaults", five(server.wm.settings) .. " " .. five(B.wm.settings), "true/1/2/0/true true/1/2/0/true")
 
     -- V0: one refused value and one valid one in the same request.
@@ -317,18 +319,29 @@ group("N", function()
     local named = tostring(WARN[#WARN]):match("customRate=5000") ~= nil
     T.eq("V0 logged once, naming the refused value", (#WARN - w3) .. " " .. tostring(named), "1 true")
 
+    -- V1 (WC-T2): a request that carries costMode 2. The writers cannot store 2 any more, so the request is written by
+    -- hand through the bridge's own send, as an older client or another mod could send it.
+    local r9, w9 = #W.reads, #WARN
+    on(A, function() WorkerNetworkSyncBridge.sendSettings({ "costMode", 2 }) end)
+    settle()
+    local refusedLine = tostring(WARN[w9 + 1]):match("Refused a client's settings change: costMode=2") ~= nil
+    T.eq("V1 (WC-T2) a client's costMode 2 is refused by the server's check and logged once; the server stays Hourly",
+        readsSince(r9) .. " | " .. server.wm.settings.costMode .. " " .. (#WARN - w9) .. " " .. tostring(refusedLine),
+        "A:WorkerCosts_SetSettings(costMode=2) | 1 1 true")
+
     -- R1: B is not master; NetworkSync refuses before WorkerCosts' handler runs; the 30 s resync reverts B.
     local r4 = #W.reads
-    on(B, function() B.wm.settings:setCostMode(2); B.wm.settings:save() end)
+    on(B, function() B.wm.settings:setWageLevel(3); B.wm.settings:save() end)
     settle()
-    local before = B.wm.settings.costMode
+    local before = B.wm.settings.wageLevel
     on(server, function() server.ns:update(30000) end)
     pump()
     T.eq("R1 B's edit through NetworkSync is refused: the server unchanged, B keeps its edit until the 30 s resync reverts it",
-        readsSince(r4) .. " | " .. server.wm.settings.costMode .. " " .. before .. "->" .. B.wm.settings.costMode,
-        "B:WorkerCosts_SetSettings(costMode=2) | 1 2->1")
+        readsSince(r4) .. " | " .. server.wm.settings.wageLevel .. " " .. before .. "->" .. B.wm.settings.wageLevel,
+        "B:WorkerCosts_SetSettings(wageLevel=3) | 2 3->2")
 
-    -- P0: B's PDA apply with a stale admin widget (cost mode 2 while B's setting is 1) and Notifications switched on.
+    -- P0: B's PDA apply with stale admin widgets (wage level 3 while B's setting is 2; a cost mode widget at 2) and
+    -- Notifications switched on.
     local r5 = #W.reads
     local container, E = pdaContainer()
     E.wcOptEnabled.state, E.wcOptCostMode.state, E.wcOptWageLevel.state, E.wcOptMonthlySalary.state = 2, 2, 3, 2
@@ -389,11 +402,11 @@ group("E", function()
         "A:WCSettingsChangeEvent(wageLevel=3) | 3/3/3")
 
     local w1, toA, toB = #WARN, W.downTo.A or 0, W.downTo.B or 0
-    on(B, function() B.wm.settings:setCostMode(1); B.wm.settings:save() end)
+    on(B, function() B.wm.settings:setWageLevel(1); B.wm.settings:save() end)
     pump()
     T.eq("ER2 B's edit is refused (not admin), logged once and answered to B alone, so B reverts at once",
-        server.wm.settings.costMode .. " " .. B.wm.settings.costMode .. " " .. (#WARN - w1) .. " " .. ((W.downTo.B or 0) - toB)
-        .. "/" .. ((W.downTo.A or 0) - toA), "2 2 1 1/0")
+        server.wm.settings.wageLevel .. " " .. B.wm.settings.wageLevel .. " " .. (#WARN - w1) .. " " .. ((W.downTo.B or 0) - toB)
+        .. "/" .. ((W.downTo.A or 0) - toA), "3 3 1 1/0")
 
     local w2, toA2 = #WARN, W.downTo.A or 0
     on(A, function() A.wm.settings.customRate = 5000; A.wm.settings:save() end)

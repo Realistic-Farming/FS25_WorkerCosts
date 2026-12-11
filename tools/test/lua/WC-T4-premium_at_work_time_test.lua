@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
 -- WC-T4: the night and rain premiums apply to the hours a helper works at night or in
 -- the rain, not to the moment the bill is made. Before this repair calculateLaborCost
 -- asked the sun and the rain when it ran, and the bill runs at the day change

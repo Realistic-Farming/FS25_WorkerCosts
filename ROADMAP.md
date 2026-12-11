@@ -93,3 +93,10 @@
 - [x] Tests: `WC-165-operating_hour_test.lua` (19 rows; 16 fail with the `development` `WorkerSystem.lua`); five rows of `RSF-F282-backwards_clock_test.lua` changed (a clock set by the console is no work); mutation battery `tools/test/mutate_wc165_operating_hour.py`, 15 of 15 killed.
 - [ ] Not decided and not in this change: the wage level, overtime, AutoDrive billing and which jobs are free.
 - [~] Not proved: multiplayer and a dedicated server.
+
+## 2026-12-06: a listen server bills the helpers of every farm (#163)
+
+- [x] On a listen server (a player hosts, others join), the AI helpers of the farms other than the host's farm cost nothing: the mod removed the game's helper fee for every farm but billed only the host's farm. Each farm's helpers are now billed to that farm, daily or monthly. Another farm's helper is billed with no roster level or fatigue (the roster binds only the host's helpers there; a dedicated server binds every farm's). Single player and a dedicated server are unchanged.
+- [x] What the host sees stays the host's farm: the worker list, the Month figure, the HUD notices and the salary dialog. In monthly mode another farm's part is paid when the bill is made (its players see no dialog), and the 20% after a Decline goes only to the farm that declined. A listen host does not bill a job under the id of a farm that does not exist.
+- [x] Tests: `WC-T1-listen_server_farms_test.lua` (84 rows; 33 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_t1_listen_server_farms.py`, 28 of 28 killed; full suite 487 rows pass.
+- [~] Not proved: a real multiplayer session with a second player (one machine only). The in-game test forces a listen-host-like state in single player.

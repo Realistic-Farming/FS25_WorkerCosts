@@ -103,3 +103,11 @@
 - [ ] Overtime: the daily counter (`workerDailyHours`) keeps the old game-day scale on purpose, so it does not start to fire. With real hours the 8 hour limit would start to fire at low time scales..
 - [ ] Unsettled hours saved by an older version keep their old meaning (hours in the old unit) until the next midnight bills them.
 - [ ] XP and fatigue of the roster are counted in real hours already (`WorkerJobTracker`), so they already use this unit.
+
+## 2026-12-06: a listen server bills the helpers of every farm (#163)
+
+- [x] New `src/WorkerListenHost.lua` (sourced in `src/main.lua`): `_billsEveryFarm` (`missionDynamicInfo.isMultiplayer` on the server), `_isListenHost`, `_listenHostBillsFarm` (the farm must exist), `_isShownFarm`, `_isPaidWithoutDialog`, `_declinePenaltyApplies`, `_payPartsWithoutDialog`. `src/WorkerSystem.lua`: `getActiveWorkers(forBilling)`; `update` and `processWorkerPayments` bill every farm on a multiplayer server; the screens keep the local farm; host-only notices and Month figure; the monthly bill pays other farms' parts when it is made; the dialog lists unpaid parts with each part's own penalty; `declinedFarmId` (the farm whose rows the Decline returned) and each part's `penaltyApplied` saved in `workerMonthlySalary.xml`; `remapMergedFarms` moves the declining farm. `src/WorkerJobTracker.lua`: comment only.
+- [x] Bar `WC-T1-listen_server_farms_test.lua`; battery `tools/test/mutate_wc_t1_listen_server_farms.py`, 28 of 28.
+- [~] Multiplayer with a second player (owed): a listen host, a client of farm 2 with a helper, daily and monthly mode.
+- [ ] A client of another farm sees the host farm's synced figures (Month, estimate), as before; its farm's money falls with no notice to its players, as on a dedicated server.
+- [ ] On a listen host the job tracker binds roster workers only for the host's farm, so another farm's helper bills with no roster level or fatigue (a dedicated server binds every farm's helpers).

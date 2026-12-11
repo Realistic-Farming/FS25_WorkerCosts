@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
 -- RSF-F282, WorkerCosts half: a clock set backwards inside one day is not worked time.
 -- Before this repair consumeInGameMs read any negative span as a midnight wrap and
 -- added a day to it, so a set from 20:00 back to 10:00 billed every hired worker for
@@ -48,6 +48,7 @@ local function world(opts)
     local vehicle = { getFullName = function() return "Harvester" end }
     local job = { isRunning = true, startedFarmId = 1, vehicleParameter = { getVehicle = function() return vehicle end } }
     g_currentMission = {
+        time = 0,
         environment = env,
         isMissionStarted = true,
         getIsServer = function() return true end,
@@ -101,23 +102,23 @@ do
     T.eq("A2 [world then system] one forward hour accrues one hour's billed share", env.currentHour .. " " .. hours(sys, vehicle), "9 " .. num(H))
     F282Env.consoleCommandSetDayTime(env, 20)
     frame(sys, env)
-    T.eq("A3 a forward set to 20:00 accrues the eleven hours it skipped, as before", hours(sys, vehicle), num(12 * H))
+    T.eq("A3 a forward set to 20:00 accrues nothing for the eleven hours it skipped (WC-165: wages count real operating time, a set clock worked nothing; before: eleven hours)", hours(sys, vehicle), num(1 * H))
     -- THE REWIND: gsSetDayTime 10 at 20:00 on the same day.
     F282Env.consoleCommandSetDayTime(env, 10)
     frame(sys, env)
     T.eq("A4 [world] the console setter held the day and the monotonic day and lowered the hour", env.currentDay .. "[" .. env.currentMonotonicDay .. "]:" .. env.currentHour, "3[3]:10")
     T.eq("A5 the rewind bills NOTHING (before: fourteen hours of a phantom day), the baseline is the new position, and the event is logged once",
-        hours(sys, vehicle) .. " " .. num(sys.lastAbsoluteGameTimeMs) .. " " .. rewindLines(), num(12 * H) .. " " .. num(3 * WorkerSystem.DAY_MS + 10 * 3600000) .. " 1")
+        hours(sys, vehicle) .. " " .. num(sys.lastAbsoluteGameTimeMs) .. " " .. rewindLines(), num(1 * H) .. " " .. num(3 * WorkerSystem.DAY_MS + 10 * 3600000) .. " 1")
     frame(sys, env, HOUR)
-    T.eq("A6 the next forward hour accrues once from the new position", hours(sys, vehicle), num(13 * H))
+    T.eq("A6 the next forward hour accrues once from the new position", hours(sys, vehicle), num(2 * H))
     F282Env.consoleCommandSetDayTime(env, 23)
     frame(sys, env)
     frame(sys, env, HOUR)
-    T.eq("A7 a genuine midnight crossing (day up, hour 0) settles the day's hours once, the crossing hour included, and resets the accumulator, as before",
-        env.currentDay .. "[" .. env.currentMonotonicDay .. "]:" .. env.currentHour .. " " .. #billed .. ":" .. num(billed[1] or -1) .. " " .. hours(sys, vehicle), "4[4]:0 1:" .. num(26 * H) .. " 0")
+    T.eq("A7 a genuine midnight crossing (day up, hour 0) settles the day's hours once, the crossing hour included, and resets the accumulator",
+        env.currentDay .. "[" .. env.currentMonotonicDay .. "]:" .. env.currentHour .. " " .. #billed .. ":" .. num(billed[1] or -1) .. " " .. hours(sys, vehicle), "4[4]:0 1:" .. num(3 * H) .. " 0")
     F282Env.setEnvironmentTime(env, env.currentMonotonicDay + 2, env.currentDay + 2, env.dayTime, env.daysPerPeriod)
     frame(sys, env)
-    T.eq("A8 a two-day forward skip settles two days of hours once, as before", #billed .. ":" .. num(billed[2] or -1) .. " " .. hours(sys, vehicle), "2:" .. num(2 * 0.5) .. " 0")
+    T.eq("A8 a two-day forward skip with no real time bills nothing more (WC-165; before: two days of hours)", #billed .. ":" .. num(billed[2] or -1) .. " " .. hours(sys, vehicle), "1:-1 0")
     T.eq("A9 no rewind was read into any forward movement", rewindLines(), 1)
 end
 

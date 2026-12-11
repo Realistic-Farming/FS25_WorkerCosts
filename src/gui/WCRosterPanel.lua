@@ -335,6 +335,19 @@ function WCRosterPanel:drawTitleBar(snap)
     local xX = PX + PW - PAD - xW
     self:drawButton("close", xX, ty + (TB_H - 0.034) * 0.5, xW, 0.034, "X", C.btnFire)
 
+    -- WC-166: unpaid wages. A Pay button (all or nothing) while the farm owes, left of [X].
+    local ws = self.workerSystem
+    local debtFarm = ws ~= nil and ws._debtFarmId ~= nil and ws:_debtFarmId() or nil
+    local owed = debtFarm ~= nil and ws:getWageDebt(debtFarm) or nil
+    if owed ~= nil then
+        local payW = 0.13
+        xX = xX - payW - 0.008
+        local label = g_i18n:getText("wc_debt_pay_button")
+        if g_i18n.formatMoney then label = label .. " " .. g_i18n:formatMoney(owed, 0, true, true) end
+        self:drawButton("pay_debt", xX, ty + (TB_H - 0.034) * 0.5, payW, 0.034, label, C.btnHire,
+            { farmId = debtFarm })
+    end
+
     -- KPI strip on the right: head-count + working now + monthly payroll.
     local working = (snap and snap.working) or 0
     local payroll = (snap and snap.finance and snap.finance.monthAccrued) or 0
@@ -604,6 +617,25 @@ end
 function WCRosterPanel:handleClick(id, data)
     if id == "close" then
         self:close()
+        return
+    end
+
+    if id == "pay_debt" then
+        -- WC-166: host or single player only (the debt lives where the game runs).
+        if not self:_isServer() then
+            self.infoMsg = "Only the host can pay the wages owed"
+            return
+        end
+        local ws = self.workerSystem
+        local farmId = (data and data.farmId) or (ws and ws:_debtFarmId())
+        local owed = ws ~= nil and ws:getWageDebt(farmId) or nil
+        if owed == nil then
+            self.infoMsg = "No wages are owed"
+            return
+        end
+        local paid, reason = ws:payWageDebt(farmId)
+        self.infoMsg = paid and string.format("Wages owed paid: %s", g_i18n:formatMoney(owed, 0, true, true))
+            or (reason == "funds" and "Not enough money to pay the wages owed" or "The wages owed could not be paid")
         return
     end
 

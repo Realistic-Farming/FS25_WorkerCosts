@@ -38,6 +38,13 @@ WorkerSystem.DAY_MS = 24 * 60 * 60 * 1000  -- in-game milliseconds in one in-gam
 -- in-game day. One full in-game day of work therefore bills exactly 0.5 hours,
 -- keeping every rate setting and 1x wage magnitude identical to the old system.
 WorkerSystem.BILLED_HOURS_PER_DAY = 0.5
+-- Time Guard #11 / Worker Costs #165, the one written exception to rule 10: the
+-- USAGE of AI helper work is measured on the clock that moves the work (real time),
+-- and settles on the game calendar. The unit is the operating hour: one real hour
+-- of a running AI job. It covers AI helper usage only. BILLED_HOURS_PER_DAY above
+-- no longer prices wages; it keeps the daily overtime counter and the fallback of
+-- the estimate on the old scale (overtime is not decided by #165).
+WorkerSystem.MS_PER_OPERATING_HOUR = 60 * 60 * 1000
 -- Phase 5 severance: one-off payout when firing. Senior workers cost more to let go.
 WorkerSystem.SEVERANCE_HOURS        = 16
 WorkerSystem.SEVERANCE_LEVEL_FACTOR = { [1] = 1.0, [2] = 1.5, [3] = 2.0, [4] = 2.5 }  -- [4] Legendary (locked)
@@ -54,7 +61,7 @@ function WorkerSystem.new(settings, roster)
     self.settings = settings
     self.roster = roster       -- Phase 3: source of level/fatigue for the wage pipeline
     self.activeWorkers = {}
-    self.workerHours = {}      -- accumulated billed hours per vehicleId since last settlement (in-game derived, see BILLED_HOURS_PER_DAY)
+    self.workerHours = {}      -- accumulated billed hours per vehicleId since last settlement (operating hours: real time of a running job, WC-165)
     self.workerPremiumHours = {} -- WC-T4: the same hours, each frame weighted by the night/rain factor of that frame
     self.workerPremiumHectares = {} -- WC-T4: the same for hectares (per-hectare mode)
     self.workerHectares = {}   -- accumulated hectares per vehicleId since last settlement
@@ -138,11 +145,14 @@ function WorkerSystem:initialize()
         -- Reset the in-game clock trackers so the first update after (re)init
         -- only records a baseline instead of billing a stale span.
         self.lastAbsoluteGameTimeMs = nil
+        self.lastMissionTimeMs = nil
         self.lastSettledDay = -1
         self.lastSettledMonotonicDay = -1
 
         -- Disable the game's built-in worker cost deductions to prevent double-charging
         self:installGameHook()
+        -- WC-166: the block on new helper starts while wages are unpaid.
+        self:installWageDebtHooks()
 
         self.isInitialized = true
         Logging.info("[Worker Costs] Worker System initialized. Mode: %s, Base Rate: $%d",
@@ -348,7 +358,36 @@ function WorkerSystem:_proStaffWageModifier(farmId)
     return 1.0
 end
 
-function WorkerSystem:getActiveWorkers()
+--- True for a neighbour's own job from NPC Favor, which the farm must not pay for.
+-- NPC Favor runs a neighbour's field work as an AI job on a real farm (the job needs a
+-- farm that owns the field, so it borrows one), and it sets a price getter on that job
+-- OBJECT that returns 0 so the game charges nothing. That only stops the game's own fee.
+-- This mod replaces that fee and bills by the job's farm, so without this check the
+-- borrowed farm paid wages for the neighbour's work.
+-- Only that shape is free: a getter set on the job object (rawget) that returns a
+-- number of 0 or less. A job CLASS priced at 0 for another reason (Courseplay's wage
+-- setting at 0%, which the class getter reads) is still billed, and so is a getter that
+-- fails or returns no number (read as priced).
+-- @param job  an AI job
+-- @return boolean
+function WorkerSystem._isNpcFreeJob(job)
+    if type(job) ~= "table" then
+        return false
+    end
+    local own = rawget(job, "getPricePerMs")
+    if type(own) ~= "function" then
+        return false
+    end
+    local ok, price = pcall(own, job)
+    return ok and type(price) == "number" and price <= 0
+end
+
+--- The running helpers. forBilling true (update, processWorkerPayments): on a multiplayer
+--- server every real farm's helpers (WC-T1, src/WorkerListenHost.lua). No argument (the
+--- screens, the console list, the estimate): the local player's farm's helpers when this
+--- machine has a real farm, as before.
+---@param forBilling boolean|nil
+function WorkerSystem:getActiveWorkers(forBilling)
     local workers = {}
 
     if not g_currentMission then
@@ -368,14 +407,19 @@ function WorkerSystem:getActiveWorkers()
     -- job.isRunning is the correct running-state field (not job.isActive).
     -- Vehicle is accessed via job.vehicleParameter:getVehicle() on field-work jobs,
     -- with a fallback to job.vehicle for any custom job types that set it directly.
-    -- job.startedFarmId (set by AIJob:start) identifies the owning farm; skip jobs
-    -- started by other farms (e.g. NPC neighbor workers from neighbour mods).
+    -- job.startedFarmId (set by AIJob:start) identifies the owning farm. When this
+    -- machine has a real farm, jobs started by other farms are skipped (in single player
+    -- e.g. NPC neighbor workers from neighbour mods, issue #32), except for billing on a
+    -- multiplayer server: the addMoney hook drops the game's helper fee for every farm,
+    -- so a listen host bills every farm's helpers too (WC-T1).
     -- Dedicated: getFarmId() is nil — do NOT treat that as "no farms". Include every
     -- real startedFarmId so helpers are billed; chargeWage uses that explicit id.
     local playerFarmId = nil
-    pcall(function()
-        playerFarmId = g_currentMission:getFarmId()
-    end)
+    if not (forBilling and self:_billsEveryFarm()) then
+        pcall(function()
+            playerFarmId = g_currentMission:getFarmId()
+        end)
+    end
     for _, job in ipairs(activeJobs) do
         if job and job.isRunning then
             local jobFarmId = job.startedFarmId
@@ -384,6 +428,10 @@ function WorkerSystem:getActiveWorkers()
                 skip = true
             elseif jobFarmId ~= nil and not self:_isRealFarmId(jobFarmId) then
                 skip = true
+            elseif WorkerSystem._isNpcFreeJob(job) then
+                skip = true
+            elseif forBilling and not self:_listenHostBillsFarm(jobFarmId) then
+                skip = true   -- WC-T1: a listen host bills another farm only when that farm exists
             end
             if not skip then
                 local vehicle = nil
@@ -441,9 +489,9 @@ end
 ---@return number  estimated cost in $ for this settlement period
 function WorkerSystem:getEstimatedIntervalCost(workerCount)
     local workers = self:getActiveWorkers()
-    -- One settlement period = one in-game day = BILLED_HOURS_PER_DAY billed
-    -- hours, the same magnitude the old 30-real-minute interval projected.
-    local intervalHours = WorkerSystem.BILLED_HOURS_PER_DAY
+    -- One settlement period = one in-game day. A helper that runs through all of it
+    -- works 24 / time scale operating hours (the same hours the bill will count).
+    local intervalHours = self:getOperatingHoursPerGameDay()
     local isHourly = (self.settings.costMode == Settings.COST_MODE_HOURLY)
     local total = 0
 
@@ -693,7 +741,8 @@ function WorkerSystem:chargeWage(workerId, workerName, amount, workType, silent,
         return false
     end
 
-    if not silent and self.settings.showNotifications then
+    -- Not for another farm's charge on a listen host (WC-T1): the host's player sees only its own.
+    if not silent and self.settings.showNotifications and self:_isShownFarm(farmId) then
         -- g_i18n is client-only; guard for dedicated-server environments
         local formattedAmount
         if g_i18n then
@@ -709,6 +758,39 @@ function WorkerSystem:chargeWage(workerId, workerName, amount, workType, silent,
 
     self:log("%s %s wage: %d from farm %d", workerName, workType, amount, farmId)
     return true
+end
+
+--- Operating hours in one in-game day for a job that runs through all of it: the day is
+-- 24 game hours, the helper works in real time, so 24 / time scale real hours.
+-- Falls back to BILLED_HOURS_PER_DAY when no usable time scale is known (paused, 0).
+function WorkerSystem:getOperatingHoursPerGameDay()
+    local scale = nil
+    if g_currentMission and g_currentMission.getEffectiveTimeScale then
+        local ok, v = pcall(function() return g_currentMission:getEffectiveTimeScale() end)
+        if ok then scale = v end
+    end
+    if type(scale) == "number" and scale == scale and scale > 0 then
+        return 24 / scale
+    end
+    return WorkerSystem.BILLED_HOURS_PER_DAY
+end
+
+--- Real milliseconds the mission ran since the previous call (the operating-hour clock).
+-- g_currentMission.time is advanced by the engine with the unscaled frame time and only
+-- while the mission is running (BaseMission:update), so it stands still while the game
+-- is paused and does not depend on the time scale. First call: baseline, returns 0. A
+-- value that moved backwards (a new mission) bills nothing and re-baselines.
+function WorkerSystem:consumeOperatingMs()
+    local now = g_currentMission and g_currentMission.time
+    if type(now) ~= "number" or now ~= now then
+        return 0
+    end
+    local last = self.lastMissionTimeMs
+    self.lastMissionTimeMs = now
+    if last == nil or now < last then
+        return 0
+    end
+    return now - last
 end
 
 --- In-game milliseconds elapsed since the previous call (rule 10 clock source).
@@ -765,6 +847,7 @@ function WorkerSystem:update(dt)
     end
 
     if not self.settings.enabled or not self.isInitialized then
+        self.lastMissionTimeMs = nil   -- a disabled span is not operating time
         return
     end
 
@@ -777,12 +860,16 @@ function WorkerSystem:update(dt)
     -- (and freezes while the game is paused).
     local inGameMsThisFrame = self:consumeInGameMs()
 
-    local activeWorkers = self:getActiveWorkers()
+    local activeWorkers = self:getActiveWorkers(true)   -- every farm's helpers on a multiplayer server (WC-T1)
 
     -- Accrue billed hours per active worker this frame.
     -- billedHours = inGameMsWorked / DAY_MS * BILLED_HOURS_PER_DAY, i.e. one
     -- full in-game day of work bills 0.5 hours, exactly what the old
     -- 30-real-minute interval billed per in-game day at 1x speed.
+    -- Time Guard #11 / Worker Costs #165: wages count OPERATING hours, real time of a running
+    -- job (consumeOperatingMs). The daily overtime counter below keeps the old game-day
+    -- scale, so overtime fires as before.
+    local operatingHoursThisFrame = self:consumeOperatingMs() / WorkerSystem.MS_PER_OPERATING_HOUR
     local billedHoursThisFrame = inGameMsThisFrame / WorkerSystem.DAY_MS * WorkerSystem.BILLED_HOURS_PER_DAY
     -- WC-T4: the premium of THIS frame (sun and rain now), applied to the hours worked now.
     -- A clock set forward in one frame puts the whole jump on the factor of the moment
@@ -821,8 +908,8 @@ function WorkerSystem:update(dt)
             end
         end
 
-        self.workerHours[vehicleId] = self.workerHours[vehicleId] + billedHoursThisFrame
-        self.workerPremiumHours[vehicleId] = (self.workerPremiumHours[vehicleId] or 0) + billedHoursThisFrame * frameFactor
+        self.workerHours[vehicleId] = self.workerHours[vehicleId] + operatingHoursThisFrame
+        self.workerPremiumHours[vehicleId] = (self.workerPremiumHours[vehicleId] or 0) + operatingHoursThisFrame * frameFactor
         -- Phase 3 overtime: accumulate the day's billed hours (persists across
         -- jobs; reset only on day change, not at per-job settlement).
         self.workerDailyHours[vehicleId] = (self.workerDailyHours[vehicleId] or 0) + billedHoursThisFrame
@@ -865,6 +952,9 @@ function WorkerSystem:update(dt)
     -- Phase 3: daily housekeeping (overtime reset + idle fatigue recovery).
     self:onDayChange()
 
+    -- WC-166: unpaid-wage warnings and old unpaid parts.
+    self:tickWageDebt()
+
     -- Monthly salary: check if the last day of the month has just been reached
     if self.settings.monthlySalaryEnabled then
         self:checkMonthEnd()
@@ -878,7 +968,7 @@ end
 -- @param silent  If true, suppresses per-payment HUD notifications.
 --                Used when flushing before the monthly salary dialog.
 function WorkerSystem:processWorkerPayments(silent)
-    local activeWorkers = self:getActiveWorkers()
+    local activeWorkers = self:getActiveWorkers(true)   -- the same helpers that update accrued (WC-T1)
     local totalPaid = 0
     local workersCount = 0
 
@@ -949,8 +1039,9 @@ function WorkerSystem:processWorkerPayments(silent)
             end
 
             -- Show a job-completion summary (unless silent). Not for a row restored
-            -- from the save: its job may still be running.
-            if not silent and self.settings.showNotifications and restored == nil then
+            -- from the save: its job may still be running. Not for another farm's
+            -- helper on a listen host (WC-T1).
+            if not silent and self.settings.showNotifications and restored == nil and self:_isShownFarm(farmId) then
                 local jobTotal = (self.workerJobTotal[vehicleId] or 0) + wage
                 local totalStr = g_i18n and g_i18n:formatMoney(jobTotal, 0, true, true)
                              or tostring(jobTotal)
@@ -1031,11 +1122,20 @@ end
 --- F223 Direction 13: the legacy `monthAccrued` display aggregate — unbilled base
 --- accrual plus the unpaid BASE (pre-penalty) portions of frozen bills. It keeps its
 --- old "base accrual this month" meaning; the penalised final bill is not summed here.
+--- WC-T1: on a listen host the accrual and the unpaid parts count only the host
+--- player's farm (_isShownFarm): the host also bills the other farms now. Elsewhere,
+--- every farm.
 function WorkerSystem:_baseAccrualAggregate()
-    local total = self:_accrualTotal()
+    local total = 0
+    for farmId, sum in pairs(self:_accrualByFarm()) do
+        if self:_isShownFarm(farmId) then
+            total = total + sum
+        end
+    end
     for _, bill in pairs(self.salaryBills or {}) do
         for _, part in ipairs(bill.parts or {}) do
-            if part.status == WorkerSystem.PART_UNPAID and (part.remaining or 0) > 0 then
+            if part.status == WorkerSystem.PART_UNPAID and (part.remaining or 0) > 0
+                and self:_isShownFarm(part.farmId) then
                 total = total + (part.base or 0)
             end
         end
@@ -1132,6 +1232,14 @@ function WorkerSystem:triggerMonthlySalaryDialog(month)
     if bill == nil then
         self:log("Monthly salary: no costs accumulated — skipping dialog")
         self.declinedLastMonth = false
+        self.declinedFarmId = nil
+        return
+    end
+
+    -- WC-T1: on a listen host the other farms' parts are paid now; their players see no
+    -- dialog. Nothing left for the host's dialog: done.
+    if self:_isListenHost() and self:_payPartsWithoutDialog(bill) then
+        self:log("Monthly salary: every part paid when the bill was made (no part for this player)")
         return
     end
 
@@ -1140,7 +1248,10 @@ function WorkerSystem:triggerMonthlySalaryDialog(month)
 
     -- Store the billId so Pay/Decline bind to THIS exact frozen bill, never to
     -- whichever object happens to be pending when the button is clicked.
-    self.pendingSalary = { billId = bill.id, entries = entries, total = total, month = month }
+    -- WC-166: issuedDay is the due day of the bill on the game calendar; a Decline or a
+    -- Pay with too little money makes a debt due on that day.
+    self.pendingSalary = { billId = bill.id, entries = entries, total = total, month = month,
+        issuedDay = self:_calendarDay() }
 
     if g_gui and g_client then
         self:showSalaryDialog(entries, total, month)
@@ -1164,13 +1275,15 @@ function WorkerSystem:_freezeMonthlyBill(month)
     -- parts onto one surviving farm, and each must still be consumed exactly once.
     local parts = {}
     for farmId, farmBook in pairs(self.monthlyCosts or {}) do
+        -- WC-T1: on a multiplayer server the 20% goes only to the farm that declined.
+        local partPenalty = penalty and self:_declinePenaltyApplies(farmId)
         local baseRows, base, final = {}, 0, 0
         for key, entry in pairs(farmBook) do
             if entry and entry.amount and entry.amount > 0 then
                 baseRows[#baseRows + 1] = { key = key, name = entry.name or "Worker", amount = entry.amount }
                 base = base + entry.amount
                 -- Per-entry penalty floor (never compounded into principal).
-                final = final + (penalty and math.floor(entry.amount * 1.20) or entry.amount)
+                final = final + (partPenalty and math.floor(entry.amount * 1.20) or entry.amount)
             end
         end
         if base > 0 then
@@ -1181,6 +1294,7 @@ function WorkerSystem:_freezeMonthlyBill(month)
                 final     = final,
                 remaining = final,
                 status    = WorkerSystem.PART_UNPAID,
+                penaltyApplied = partPenalty,   -- WC-T1: _billEntries prices the rows with it (saved per part)
             }
         end
     end
@@ -1203,15 +1317,20 @@ function WorkerSystem:_freezeMonthlyBill(month)
     -- The penalty (if any) is now baked into this bill, so clear the carry-over flag.
     self.monthlyCosts = {}
     self.declinedLastMonth = false
+    self.declinedFarmId = nil
     return bill
 end
 
---- Per-worker display rows for a frozen bill (alphabetical), plus the bill total.
+--- Per-worker display rows for the unpaid parts of a frozen bill (alphabetical), plus
+--- their total. WC-T1: a part paid when the bill was made (listen host) is not listed,
+--- and each part is priced with its own penalty flag (a part from an older save has
+--- none: the bill's flag is used).
 function WorkerSystem:_billEntries(bill)
     local entries, total = {}, 0
-    local penalty = bill.penaltyApplied == true
     for _, part in ipairs(bill.parts or {}) do
-        for _, row in ipairs(part.baseRows or {}) do
+        local penalty = part.penaltyApplied
+        if penalty == nil then penalty = bill.penaltyApplied == true end
+        for _, row in ipairs(part.status == WorkerSystem.PART_UNPAID and part.baseRows or {}) do
             local amount = penalty and math.floor(row.amount * 1.20) or row.amount
             entries[#entries + 1] = { name = row.name, amount = amount, farmId = part.farmId }
             total = total + amount
@@ -1269,6 +1388,10 @@ function WorkerSystem:showSalaryDialog(entries, total, month)
         function() capturedSelf:executeMonthlySalaryPayment() end,
         function() capturedSelf:declineMonthlySalary() end
     )
+    -- WC-166: the debt from before, with its block day, shown on the dialog.
+    if g_wcSalaryDialog.setDebtLine ~= nil then
+        g_wcSalaryDialog:setDebtLine(self:getWageDebtLine())
+    end
 
     -- Use showDialog, not showGui.
     -- showGui replaces the entire screen and requires the GUI stack to be idle —
@@ -1293,8 +1416,9 @@ function WorkerSystem:executeMonthlySalaryPayment()
     end
     local billId = self.pendingSalary.billId
     local month  = self.pendingSalary.month
+    local dueDay = self.pendingSalary.issuedDay
     self.pendingSalary = nil
-    self:paySalaryBill(billId, month)
+    self:paySalaryBill(billId, month, dueDay)
 end
 
 --- Pay the UNPAID parts of one specific frozen bill. Each farm part retires exactly
@@ -1305,17 +1429,22 @@ end
 --- success boolean, so we validate farm/server before mutating and never fabricate).
 ---@param billId number|nil
 ---@param month number|nil  for the log line only
-function WorkerSystem:paySalaryBill(billId, month)
+---@param dueDay number|nil  the due day of the bill (WC-166), for a part that becomes a debt
+function WorkerSystem:paySalaryBill(billId, month, dueDay)
     local bill = billId and self.salaryBills[billId]
     if bill == nil then
         return
     end
 
-    local paidTotal, paidFarms = 0, 0
+    local paidTotal, paidFarms, debtTotal = 0, 0, 0
     for _, part in ipairs(bill.parts) do
         if part.status == WorkerSystem.PART_UNPAID and (part.remaining or 0) > 0 then
             local fid = self:_resolveBillingFarmId(part.farmId)
-            if fid ~= nil then
+            local shortAmount = part.remaining
+            if fid ~= nil and self:_shortPayIntoDebt(part, dueDay) then
+                -- WC-166: too little money. Nothing is charged; the bill is a debt.
+                debtTotal = debtTotal + shortAmount
+            elseif fid ~= nil then
                 self._isProcessingPayment = true
                 local ok, err = pcall(function()
                     g_currentMission:addMoney(-part.remaining, fid, MoneyType.OTHER, false)
@@ -1337,6 +1466,11 @@ function WorkerSystem:paySalaryBill(billId, month)
 
     if self:_billFullyResolved(bill) then
         self.salaryBills[billId] = nil
+    end
+
+    if debtTotal > 0 then
+        self:log("Monthly salary bill %s: not enough money, %d is now a debt", tostring(billId), debtTotal)
+        self:noticeWageDebtStarted(self:_debtFarmId())
     end
 
     if paidTotal > 0 then
@@ -1361,30 +1495,35 @@ function WorkerSystem:declineMonthlySalary()
     local billId = self.pendingSalary.billId
     local total  = self.pendingSalary.total
     local month  = self.pendingSalary.month
+    local dueDay = self.pendingSalary.issuedDay
     self.pendingSalary = nil
 
+    -- WC-166: the part of the farm that this machine can owe becomes a debt (the bill
+    -- plus one 20% late charge, due on the bill's day). Any other part returns to accrual
+    -- as before and keeps the old next-bill 20%.
+    local debtAdded, returned = 0, false
     local bill = billId and self.salaryBills[billId]
+    local declinedFarm = nil
     if bill then
-        for _, part in ipairs(bill.parts) do
-            if part.status == WorkerSystem.PART_UNPAID then
-                for _, row in ipairs(part.baseRows or {}) do
-                    self:_accrueRow(part.farmId, row.key, row.name, row.amount)
-                end
-                -- This part's obligation is back in accrual; it no longer owes on the bill.
-                part.remaining = 0
-                part.status = WorkerSystem.PART_PAID  -- resolved-off-bill (moved to accrual)
-            end
-        end
+        debtAdded, returned, declinedFarm = self:_declineIntoDebt(bill, dueDay)
         -- Drop the bill once nothing on it still owes (PAID/returned parts only).
         if self:_billFullyResolved(bill) then
             self.salaryBills[billId] = nil
         end
     end
 
-    self.declinedLastMonth = true
-    self:log("Monthly salary DECLINED: month=%s, total=$%d — penalty applies next bill", tostring(month), total)
+    if returned then
+        self.declinedLastMonth = true
+    end
+    -- WC-T1: the 20% is for the farm whose rows this Decline returned to accrual (on a
+    -- multiplayer server only that farm's next part takes it; a player can change farm
+    -- before the next bill). nil when no returned part had a real farm.
+    self.declinedFarmId = declinedFarm
+    self:log("Monthly salary DECLINED: month=%s, total=$%d, debt added=$%d", tostring(month), total, debtAdded)
 
-    if self.settings.showNotifications then
+    if debtAdded > 0 then
+        self:noticeWageDebtStarted(self:_debtFarmId())
+    elseif returned and self.settings.showNotifications then
         local money = g_i18n and g_i18n:formatMoney(total, 0, true, true) or tostring(total)
         self:showNotification("Monthly Salary Declined",
             string.format("Warning: %s salary declined — workers will demand 20%% more next month!", money))
@@ -1425,6 +1564,7 @@ function WorkerSystem:saveMonthlyState(missionInfo)
     xmlFile:setInt(root .. "#nextBillId", self.nextBillId or 1)
     xmlFile:setInt(root .. "#lastMonthPaid", self.lastMonthPaid or -1)  -- legacy mirror
     xmlFile:setBool(root .. "#declinedLastMonth", self.declinedLastMonth == true)
+    xmlFile:setInt(root .. "#declinedFarmId", self.declinedFarmId or -1)  -- WC-T1; -1: none
 
     -- Unbilled accrual, nested farm -> worker (explicit-empty is a valid save).
     local fi = 0
@@ -1466,6 +1606,9 @@ function WorkerSystem:saveMonthlyState(missionInfo)
             xmlFile:setInt(pkey .. "#final", math.floor(part.final or 0))
             xmlFile:setInt(pkey .. "#remaining", math.floor(part.remaining or 0))
             xmlFile:setString(pkey .. "#status", part.status or WorkerSystem.PART_UNPAID)
+            if part.penaltyApplied ~= nil then
+                xmlFile:setBool(pkey .. "#penaltyApplied", part.penaltyApplied)  -- WC-T1
+            end
             local ri = 0
             for _, row in ipairs(part.baseRows or {}) do
                 local rkey = string.format("%s.row(%d)", pkey, ri)
@@ -1516,6 +1659,7 @@ function WorkerSystem:loadMonthlyState(missionInfo)
     -- overwrite a live book on a repeated load (Direction 7).
     local accrual, bills, legacy = {}, {}, {}
     local declined           = xmlFile:getBool(root .. "#declinedLastMonth", false)
+    local declinedFarmId     = xmlFile:getInt(root .. "#declinedFarmId", -1)  -- WC-T1; absent in older saves
     local legacyLastMonthPaid = xmlFile:getInt(root .. "#lastMonthPaid", -1)
     local nextBillId         = 1
     local lastIssuedOrdinal  = -1
@@ -1560,6 +1704,8 @@ function WorkerSystem:loadMonthlyState(missionInfo)
                         remaining = xmlFile:getInt(pkey .. "#remaining", 0),
                         status    = xmlFile:getString(pkey .. "#status") or WorkerSystem.PART_UNPAID,
                         baseRows  = {},
+                        -- WC-T1: the part's own 20% flag; nil in older saves (the bill's flag is used)
+                        penaltyApplied = xmlFile:getBool(pkey .. "#penaltyApplied"),
                     }
                     xmlFile:iterate(pkey .. ".row", function(_, rkey)
                         local k = xmlFile:getString(rkey .. "#key")
@@ -1632,6 +1778,7 @@ function WorkerSystem:loadMonthlyState(missionInfo)
     self.nextBillId         = math.max(1, nextBillId)
     self.lastIssuedOrdinal  = lastIssuedOrdinal
     self.declinedLastMonth  = declined
+    self.declinedFarmId     = self:_isRealFarmId(declinedFarmId) and declinedFarmId or nil
     self.lastMonthPaid      = legacyLastMonthPaid
     return true
 end
@@ -1646,6 +1793,7 @@ function WorkerSystem:settlePendingMonthlyAccrual()
     -- accrual and any still-owed frozen bill parts, so switching monthly mode off never
     -- orphans money. Accrual farm ids are always real (stored at accrual time).
     local paidTotal, paidFarms = 0, 0
+    local shown = 0   -- WC-T1: the notice gives only the money of farms this player sees
 
     -- 1) Unbilled accrual, per farm.
     for farmId, farmBook in pairs(self.monthlyCosts or {}) do
@@ -1665,6 +1813,7 @@ function WorkerSystem:settlePendingMonthlyAccrual()
                 self.monthlyCosts[farmId] = nil
                 paidTotal = paidTotal + sum
                 paidFarms = paidFarms + 1
+                if self:_isShownFarm(farmId) then shown = shown + sum end
             else
                 self:log("settlePendingMonthlyAccrual: addMoney error farm %s: %s", tostring(farmId), tostring(err))
             end
@@ -1683,6 +1832,7 @@ function WorkerSystem:settlePendingMonthlyAccrual()
                 self._isProcessingPayment = false
                 if ok then
                     paidTotal = paidTotal + part.remaining
+                    if self:_isShownFarm(part.farmId) then shown = shown + part.remaining end
                     part.remaining = 0
                     part.status = WorkerSystem.PART_PAID
                 end
@@ -1695,9 +1845,10 @@ function WorkerSystem:settlePendingMonthlyAccrual()
 
     if paidTotal > 0 then
         self.declinedLastMonth = false
+        self.declinedFarmId = nil
         self:log("Settled pending monthly accrual after mode switch: %d (%d farm(s))", paidTotal, paidFarms)
-        if self.settings.showNotifications then
-            local money = g_i18n and g_i18n:formatMoney(paidTotal, 0, true, true) or tostring(paidTotal)
+        if self.settings.showNotifications and shown > 0 then
+            local money = g_i18n and g_i18n:formatMoney(shown, 0, true, true) or tostring(shown)
             self:showNotification("Worker Salary Settled",
                 string.format("Pending monthly wages settled: -%s", money))
         end
@@ -1753,6 +1904,12 @@ function WorkerSystem:remapMergedFarms(mergedFarms)
                 part.farmId = target
             end
         end
+    end
+
+    -- WC-T1: the farm that declined follows its rows.
+    local declinedTarget = self.declinedFarmId ~= nil and mergedFarms[self.declinedFarmId] or nil
+    if declinedTarget ~= nil and self:_isRealFarmId(declinedTarget) then
+        self.declinedFarmId = declinedTarget
     end
 end
 
@@ -1842,6 +1999,21 @@ function WorkerSystem:getPayrollObligations(farmId, horizon)
                 componentIds    = { "bill:" .. tostring(bill.id) },
             }
         end
+    end
+
+    -- 1b) WC-166: an unpaid-wage debt is due now, like an issued unpaid bill.
+    local owedDebt = self:getWageDebt(farmId)
+    if owedDebt ~= nil and withinHorizon(asOf.monotonicDay, asOf.timeOfDayMs) then
+        result.events[#result.events + 1] = {
+            sourceKey       = "payroll:debt:" .. tostring(farmId),
+            dueDay          = asOf.monotonicDay,
+            dueTimeMs       = asOf.timeOfDayMs,
+            timingBasis     = "ISSUED_DUE_NOW",
+            fixedAmount     = owedDebt,
+            estimatedAmount = 0,
+            basis           = "ISSUED_BILL",
+            componentIds    = { "debt:" .. tostring(farmId) },
+        }
     end
 
     -- 2) Unbilled measured accrual for this farm: one event at the next payable last day

@@ -16,16 +16,16 @@
         <ru>Реалистичные расходы на работников</ru>
     </title>
     <description>
-        <en>Adds hourly wages for workers with skill-based pricing and configurable rates.</en>
-        <de>Fügt stündliche Löhne für Arbeiter mit fähigkeitsbasierten Preisen und konfigurierbaren Sätzen hinzu.</de>
-        <fr>Ajoute des salaires horaires pour les ouvriers avec tarification basée sur les compétences et taux configurables.</fr>
-        <pl>Dodaje godzinowe stawki dla pracowników z cenami opartymi na umiejętnościach i konfigurowalnymi stawkami.</pl>
-        <es>Añade salarios por hora para trabajadores con precios basados en habilidades y tarifas configurables.</es>
-        <it>Aggiunge salari orari per operai con prezzi basati su abilità e tariffe configurabili.</it>
-        <cz>Přidává hodinové mzdy pro pracovníky s cenami založenými na dovednostech a konfigurovatelnými sazbami.</cz>
-        <br>Adiciona salários por hora para trabalhadores com preços baseados em habilidades e taxas configuráveis.</br>
-        <uk>Додає погодинну оплату працівникам з ціною на основі навичок та настроюваними ставками.</uk>
-        <ru>Добавляет почасовую оплату работникам с ценами на основе навыков и настраиваемыми ставками.</ru>
+        <en>Adds hourly wages for workers with skill-based pricing and configurable rates. Unpaid wages become a debt: after 2 game days with a debt, no new helper can start until it is paid.</en>
+        <de>Fügt stündliche Löhne für Arbeiter mit fähigkeitsbasierten Preisen und konfigurierbaren Sätzen hinzu. Unbezahlte Löhne werden zur Schuld: nach 2 Spieltagen kann kein neuer Helfer starten, bis sie bezahlt ist.</de>
+        <fr>Ajoute des salaires horaires pour les ouvriers avec tarification basée sur les compétences et taux configurables. Les salaires impayés deviennent une dette : après 2 jours de jeu, aucun nouvel assistant ne peut démarrer avant le paiement.</fr>
+        <pl>Dodaje godzinowe stawki dla pracowników z cenami opartymi na umiejętnościach i konfigurowalnymi stawkami. Niezapłacone wynagrodzenia stają się długiem: po 2 dniach gry nowy pomocnik nie wystartuje, dopóki dług nie zostanie spłacony.</pl>
+        <es>Añade salarios por hora para trabajadores con precios basados en habilidades y tarifas configurables. Los salarios impagados se convierten en deuda: tras 2 días de juego no puede iniciar ningún ayudante nuevo hasta pagarla.</es>
+        <it>Aggiunge salari orari per operai con prezzi basati su abilità e tariffe configurabili. Gli stipendi non pagati diventano un debito: dopo 2 giorni di gioco nessun nuovo aiutante può partire finché non è saldato.</it>
+        <cz>Přidává hodinové mzdy pro pracovníky s cenami založenými na dovednostech a konfigurovatelnými sazbami. Nezaplacené mzdy se stanou dluhem: po 2 herních dnech nemůže začít žádný nový pomocník, dokud dluh není zaplacen.</cz>
+        <br>Adiciona salários por hora para trabalhadores com preços baseados em habilidades e taxas configuráveis. Salários não pagos viram dívida: após 2 dias de jogo nenhum novo ajudante pode iniciar até que ela seja paga.</br>
+        <uk>Додає погодинну оплату працівникам з ціною на основі навичок та настроюваними ставками. Невиплачена зарплата стає боргом: через 2 ігрові дні новий помічник не запуститься, доки борг не сплачено.</uk>
+        <ru>Добавляет почасовую оплату работникам с ценами на основе навыков и настраиваемыми ставками. Невыплаченная зарплата становится долгом: через 2 игровых дня новый помощник не запустится, пока долг не погашен.</ru>
     </description>
     <iconFilename>icon.dds</iconFilename>
     
@@ -2080,6 +2080,239 @@ Brug Nulstil for at gendanne alle indstillinger til standardværdierne.</da>
             <fc><![CDATA[不可用]]></fc>
             <id><![CDATA[tidak tersedia]]></id>
             <vi><![CDATA[không khả dụng]]></vi>
+        </text>
+
+        <!-- WC-166: unpaid wages become a debt that blocks new helpers (26 languages) -->
+        <text name="wc_debt_started">
+            <en>Unpaid wages: %s owed. Pay within %d days (worker roster, Pay), or no new helper can start.</en>
+            <de>Unbezahlte Löhne: %s geschuldet. Innerhalb von %d Tagen zahlen (Arbeiterliste, Zahlen), sonst startet kein neuer Helfer.</de>
+            <fr>Salaires impayés : %s dus. Payez sous %d jours (liste des ouvriers, Payer), sinon aucun nouvel assistant ne peut démarrer.</fr>
+            <pl>Niezapłacone wynagrodzenia: do zapłaty %s. Zapłać w ciągu %d dni (lista pracowników, Zapłać), inaczej nowy pomocnik nie wystartuje.</pl>
+            <es>Salarios impagados: se deben %s. Pague en %d días (lista de trabajadores, Pagar) o no podrá iniciar ningún ayudante nuevo.</es>
+            <it>Stipendi non pagati: %s dovuti. Paga entro %d giorni (elenco operai, Paga), altrimenti nessun nuovo aiutante può partire.</it>
+            <cz>Nezaplacené mzdy: dlužíte %s. Zaplaťte do %d dnů (seznam pracovníků, Zaplatit), jinak nebude moci začít žádný nový pomocník.</cz>
+            <br>Salários não pagos: %s devidos. Pague em até %d dias (lista de trabalhadores, Pagar), ou nenhum novo ajudante poderá iniciar.</br>
+            <uk>Невиплачена зарплата: борг %s. Сплатіть протягом %d дн. (список працівників, Сплатити), інакше новий помічник не запуститься.</uk>
+            <ru>Невыплаченная зарплата: долг %s. Заплатите в течение %d дн. (список работников, Заплатить), иначе новый помощник не запустится.</ru>
+            <da>Ubetalte lønninger: %s skyldes. Betal inden for %d dage (arbejderliste, Betal), ellers kan ingen ny hjælper starte.</da>
+            <pt>Salários por pagar: %s em dívida. Pague em %d dias (lista de trabalhadores, Pagar), ou nenhum novo ajudante poderá iniciar.</pt>
+            <nl>Onbetaalde lonen: %s verschuldigd. Betaal binnen %d dagen (werknemerslijst, Betalen), anders kan geen nieuwe helper starten.</nl>
+            <hu>Kifizetetlen bérek: %s tartozás. Fizess %d napon belül (munkáslista, Fizetés), különben új segéd nem indulhat.</hu>
+            <tr>Ödenmemiş ücretler: %s borç. %d gün içinde ödeyin (işçi listesi, Öde), aksi halde yeni yardımcı başlatılamaz.</tr>
+            <ro>Salarii neplătite: %s datorați. Plătiți în %d zile (lista lucrătorilor, Plătește), altfel niciun ajutor nou nu poate porni.</ro>
+            <sv>Obetalda löner: %s skyldiga. Betala inom %d dagar (arbetarlistan, Betala), annars kan ingen ny hjälpare starta.</sv>
+            <fi>Maksamattomat palkat: %s velkaa. Maksa %d päivän kuluessa (työntekijälista, Maksa), muuten uusi apulainen ei käynnisty.</fi>
+            <no>Ubetalte lønninger: %s skyldig. Betal innen %d dager (arbeiderlisten, Betal), ellers kan ingen ny hjelper starte.</no>
+            <jp>未払いの賃金: %s の支払いが必要です。%d日以内に支払ってください(作業員リスト、支払い)。支払わないと新しいヘルパーを開始できません。</jp>
+            <kr>미지급 임금: %s 미납. %d일 이내에 지불하세요(작업자 목록, 지불). 그렇지 않으면 새 헬퍼를 시작할 수 없습니다.</kr>
+            <ct>未付工資:欠款 %s。請在 %d 天內支付(工人名冊,支付),否則無法啟動新的幫手。</ct>
+            <ea>Salarios impagos: se deben %s. Pague en %d días (lista de trabajadores, Pagar) o no podrá iniciar ningún ayudante nuevo.</ea>
+            <fc>Salaires impayés : %s dus. Payez dans les %d jours (liste des ouvriers, Payer), sinon aucun nouvel assistant ne peut démarrer.</fc>
+            <id>Upah belum dibayar: terutang %s. Bayar dalam %d hari (daftar pekerja, Bayar), atau tidak ada pembantu baru yang bisa dimulai.</id>
+            <vi>Tiền lương chưa trả: còn nợ %s. Hãy trả trong %d ngày (danh sách công nhân, Trả), nếu không sẽ không thể bắt đầu người giúp việc mới.</vi>
+        </text>
+
+        <text name="wc_debt_warn_tomorrow">
+            <en>Unpaid wages: helpers will not start from tomorrow. Pay the %s owed (worker roster, Pay).</en>
+            <de>Unbezahlte Löhne: Ab morgen starten keine Helfer mehr. Zahle die geschuldeten %s (Arbeiterliste, Zahlen).</de>
+            <fr>Salaires impayés : les assistants ne démarreront plus dès demain. Payez les %s dus (liste des ouvriers, Payer).</fr>
+            <pl>Niezapłacone wynagrodzenia: od jutra pomocnicy nie wystartują. Zapłać należne %s (lista pracowników, Zapłać).</pl>
+            <es>Salarios impagados: desde mañana los ayudantes no arrancarán. Pague los %s adeudados (lista de trabajadores, Pagar).</es>
+            <it>Stipendi non pagati: da domani gli aiutanti non partiranno. Paga i %s dovuti (elenco operai, Paga).</it>
+            <cz>Nezaplacené mzdy: od zítřka pomocníci nezačnou. Zaplaťte dlužných %s (seznam pracovníků, Zaplatit).</cz>
+            <br>Salários não pagos: a partir de amanhã os ajudantes não iniciarão. Pague os %s devidos (lista de trabalhadores, Pagar).</br>
+            <uk>Невиплачена зарплата: з завтрашнього дня помічники не запускатимуться. Сплатіть борг %s (список працівників, Сплатити).</uk>
+            <ru>Невыплаченная зарплата: со следующего дня помощники не запустятся. Заплатите долг %s (список работников, Заплатить).</ru>
+            <da>Ubetalte lønninger: fra i morgen starter hjælperne ikke. Betal de skyldige %s (arbejderliste, Betal).</da>
+            <pt>Salários por pagar: a partir de amanhã os ajudantes não arrancam. Pague os %s em dívida (lista de trabalhadores, Pagar).</pt>
+            <nl>Onbetaalde lonen: vanaf morgen starten helpers niet meer. Betaal de verschuldigde %s (werknemerslijst, Betalen).</nl>
+            <hu>Kifizetetlen bérek: holnaptól a segédek nem indulnak. Fizesd ki a tartozó %s összeget (munkáslista, Fizetés).</hu>
+            <tr>Ödenmemiş ücretler: yarından itibaren yardımcılar başlamayacak. Borç olan %s tutarını ödeyin (işçi listesi, Öde).</tr>
+            <ro>Salarii neplătite: de mâine ajutoarele nu vor porni. Plătiți cei %s datorați (lista lucrătorilor, Plătește).</ro>
+            <sv>Obetalda löner: från och med i morgon startar inga hjälpare. Betala de skyldiga %s (arbetarlistan, Betala).</sv>
+            <fi>Maksamattomat palkat: huomisesta alkaen apulaiset eivät käynnisty. Maksa velkaa oleva %s (työntekijälista, Maksa).</fi>
+            <no>Ubetalte lønninger: fra i morgen starter ikke hjelperne. Betal de skyldige %s (arbeiderlisten, Betal).</no>
+            <jp>未払いの賃金: 明日からヘルパーを開始できません。未払いの %s を支払ってください(作業員リスト、支払い)。</jp>
+            <kr>미지급 임금: 내일부터 헬퍼가 시작되지 않습니다. 미납 %s을(를) 지불하세요(작업자 목록, 지불).</kr>
+            <ct>未付工資:明天起幫手無法啟動。請支付欠款 %s(工人名冊,支付)。</ct>
+            <ea>Salarios impagos: desde mañana los ayudantes no arrancarán. Pague los %s adeudados (lista de trabajadores, Pagar).</ea>
+            <fc>Salaires impayés : les assistants ne démarreront plus dès demain. Payez les %s dus (liste des ouvriers, Payer).</fc>
+            <id>Upah belum dibayar: mulai besok pembantu tidak akan dimulai. Bayar %s yang terutang (daftar pekerja, Bayar).</id>
+            <vi>Tiền lương chưa trả: từ ngày mai người giúp việc sẽ không bắt đầu. Hãy trả %s còn nợ (danh sách công nhân, Trả).</vi>
+        </text>
+
+        <text name="wc_debt_blocked">
+            <en>Unpaid wages: helpers will not start. Pay the %s owed (worker roster, Pay).</en>
+            <de>Unbezahlte Löhne: Helfer starten nicht. Zahle die geschuldeten %s (Arbeiterliste, Zahlen).</de>
+            <fr>Salaires impayés : les assistants ne démarrent pas. Payez les %s dus (liste des ouvriers, Payer).</fr>
+            <pl>Niezapłacone wynagrodzenia: pomocnicy nie wystartują. Zapłać należne %s (lista pracowników, Zapłać).</pl>
+            <es>Salarios impagados: los ayudantes no arrancan. Pague los %s adeudados (lista de trabajadores, Pagar).</es>
+            <it>Stipendi non pagati: gli aiutanti non partono. Paga i %s dovuti (elenco operai, Paga).</it>
+            <cz>Nezaplacené mzdy: pomocníci nezačnou. Zaplaťte dlužných %s (seznam pracovníků, Zaplatit).</cz>
+            <br>Salários não pagos: os ajudantes não iniciam. Pague os %s devidos (lista de trabalhadores, Pagar).</br>
+            <uk>Невиплачена зарплата: помічники не запускаються. Сплатіть борг %s (список працівників, Сплатити).</uk>
+            <ru>Невыплаченная зарплата: помощники не запускаются. Заплатите долг %s (список работников, Заплатить).</ru>
+            <da>Ubetalte lønninger: hjælperne starter ikke. Betal de skyldige %s (arbejderliste, Betal).</da>
+            <pt>Salários por pagar: os ajudantes não arrancam. Pague os %s em dívida (lista de trabalhadores, Pagar).</pt>
+            <nl>Onbetaalde lonen: helpers starten niet. Betaal de verschuldigde %s (werknemerslijst, Betalen).</nl>
+            <hu>Kifizetetlen bérek: a segédek nem indulnak. Fizesd ki a tartozó %s összeget (munkáslista, Fizetés).</hu>
+            <tr>Ödenmemiş ücretler: yardımcılar başlamayacak. Borç olan %s tutarını ödeyin (işçi listesi, Öde).</tr>
+            <ro>Salarii neplătite: ajutoarele nu pornesc. Plătiți cei %s datorați (lista lucrătorilor, Plătește).</ro>
+            <sv>Obetalda löner: hjälpare startar inte. Betala de skyldiga %s (arbetarlistan, Betala).</sv>
+            <fi>Maksamattomat palkat: apulaiset eivät käynnisty. Maksa velkaa oleva %s (työntekijälista, Maksa).</fi>
+            <no>Ubetalte lønninger: hjelperne starter ikke. Betal de skyldige %s (arbeiderlisten, Betal).</no>
+            <jp>未払いの賃金: ヘルパーを開始できません。未払いの %s を支払ってください(作業員リスト、支払い)。</jp>
+            <kr>미지급 임금: 헬퍼가 시작되지 않습니다. 미납 %s을(를) 지불하세요(작업자 목록, 지불).</kr>
+            <ct>未付工資:幫手無法啟動。請支付欠款 %s(工人名冊,支付)。</ct>
+            <ea>Salarios impagos: los ayudantes no arrancan. Pague los %s adeudados (lista de trabajadores, Pagar).</ea>
+            <fc>Salaires impayés : les assistants ne démarrent pas. Payez les %s dus (liste des ouvriers, Payer).</fc>
+            <id>Upah belum dibayar: pembantu tidak akan dimulai. Bayar %s yang terutang (daftar pekerja, Bayar).</id>
+            <vi>Tiền lương chưa trả: người giúp việc không bắt đầu. Hãy trả %s còn nợ (danh sách công nhân, Trả).</vi>
+        </text>
+
+        <text name="wc_debt_paid">
+            <en>Unpaid wages paid: %s. Helpers can start again.</en>
+            <de>Unbezahlte Löhne bezahlt: %s. Helfer können wieder starten.</de>
+            <fr>Salaires impayés réglés : %s. Les assistants peuvent démarrer de nouveau.</fr>
+            <pl>Zaległe wynagrodzenia zapłacone: %s. Pomocnicy mogą znów startować.</pl>
+            <es>Salarios impagados pagados: %s. Los ayudantes pueden volver a arrancar.</es>
+            <it>Stipendi arretrati pagati: %s. Gli aiutanti possono partire di nuovo.</it>
+            <cz>Nezaplacené mzdy uhrazeny: %s. Pomocníci mohou zase začít.</cz>
+            <br>Salários atrasados pagos: %s. Os ajudantes podem iniciar de novo.</br>
+            <uk>Невиплачену зарплату сплачено: %s. Помічники знову можуть запускатися.</uk>
+            <ru>Невыплаченная зарплата погашена: %s. Помощники снова могут запускаться.</ru>
+            <da>Ubetalte lønninger betalt: %s. Hjælperne kan starte igen.</da>
+            <pt>Salários em atraso pagos: %s. Os ajudantes podem arrancar de novo.</pt>
+            <nl>Onbetaalde lonen betaald: %s. Helpers kunnen weer starten.</nl>
+            <hu>A kifizetetlen bérek kiegyenlítve: %s. A segédek újra indulhatnak.</hu>
+            <tr>Ödenmemiş ücretler ödendi: %s. Yardımcılar yeniden başlayabilir.</tr>
+            <ro>Salarii neplătite achitate: %s. Ajutoarele pot porni din nou.</ro>
+            <sv>Obetalda löner betalda: %s. Hjälpare kan starta igen.</sv>
+            <fi>Maksamattomat palkat maksettu: %s. Apulaiset voivat taas käynnistyä.</fi>
+            <no>Ubetalte lønninger betalt: %s. Hjelperne kan starte igjen.</no>
+            <jp>未払いの賃金を支払いました: %s。ヘルパーを再び開始できます。</jp>
+            <kr>미지급 임금을 지불했습니다: %s. 헬퍼를 다시 시작할 수 있습니다.</kr>
+            <ct>已支付未付工資:%s。幫手可以再次啟動。</ct>
+            <ea>Salarios impagos pagados: %s. Los ayudantes pueden volver a arrancar.</ea>
+            <fc>Salaires impayés réglés : %s. Les assistants peuvent démarrer de nouveau.</fc>
+            <id>Upah belum dibayar sudah dilunasi: %s. Pembantu bisa dimulai lagi.</id>
+            <vi>Đã trả tiền lương còn nợ: %s. Người giúp việc có thể bắt đầu lại.</vi>
+        </text>
+
+        <text name="wc_debt_no_funds">
+            <en>Not enough money to pay the %s owed.</en>
+            <de>Nicht genug Geld, um die geschuldeten %s zu zahlen.</de>
+            <fr>Pas assez d'argent pour payer les %s dus.</fr>
+            <pl>Za mało pieniędzy, aby zapłacić należne %s.</pl>
+            <es>No hay dinero suficiente para pagar los %s adeudados.</es>
+            <it>Denaro insufficiente per pagare i %s dovuti.</it>
+            <cz>Nedostatek peněz na zaplacení dlužných %s.</cz>
+            <br>Dinheiro insuficiente para pagar os %s devidos.</br>
+            <uk>Недостатньо грошей, щоб сплатити борг %s.</uk>
+            <ru>Недостаточно денег, чтобы погасить долг %s.</ru>
+            <da>Ikke penge nok til at betale de skyldige %s.</da>
+            <pt>Dinheiro insuficiente para pagar os %s em dívida.</pt>
+            <nl>Niet genoeg geld om de verschuldigde %s te betalen.</nl>
+            <hu>Nincs elég pénz a tartozó %s kifizetéséhez.</hu>
+            <tr>Borç olan %s tutarını ödemek için yeterli para yok.</tr>
+            <ro>Nu aveți destui bani pentru a plăti cei %s datorați.</ro>
+            <sv>Inte tillräckligt med pengar för att betala de skyldiga %s.</sv>
+            <fi>Rahaa ei riitä velkaa olevan %s maksamiseen.</fi>
+            <no>Ikke nok penger til å betale de skyldige %s.</no>
+            <jp>未払いの %s を支払うための資金が足りません。</jp>
+            <kr>미납 %s을(를) 지불할 돈이 부족합니다.</kr>
+            <ct>資金不足,無法支付欠款 %s。</ct>
+            <ea>No hay dinero suficiente para pagar los %s adeudados.</ea>
+            <fc>Pas assez d'argent pour payer les %s dus.</fc>
+            <id>Uang tidak cukup untuk membayar %s yang terutang.</id>
+            <vi>Không đủ tiền để trả %s còn nợ.</vi>
+        </text>
+
+        <text name="wc_debt_line">
+            <en>Wages owed: %s. No new helpers from day %d.</en>
+            <de>Geschuldete Löhne: %s. Keine neuen Helfer ab Tag %d.</de>
+            <fr>Salaires dus : %s. Aucun nouvel assistant à partir du jour %d.</fr>
+            <pl>Zaległe wynagrodzenia: %s. Brak nowych pomocników od dnia %d.</pl>
+            <es>Salarios adeudados: %s. Sin nuevos ayudantes desde el día %d.</es>
+            <it>Stipendi dovuti: %s. Nessun nuovo aiutante dal giorno %d.</it>
+            <cz>Dlužné mzdy: %s. Žádní noví pomocníci od dne %d.</cz>
+            <br>Salários devidos: %s. Sem novos ajudantes a partir do dia %d.</br>
+            <uk>Борг із зарплати: %s. Жодних нових помічників з дня %d.</uk>
+            <ru>Долг по зарплате: %s. Новых помощников нет с дня %d.</ru>
+            <da>Skyldige lønninger: %s. Ingen nye hjælpere fra dag %d.</da>
+            <pt>Salários em dívida: %s. Sem novos ajudantes a partir do dia %d.</pt>
+            <nl>Verschuldigde lonen: %s. Geen nieuwe helpers vanaf dag %d.</nl>
+            <hu>Tartozó bérek: %s. Nincs új segéd a(z) %d. naptól.</hu>
+            <tr>Borç ücretler: %s. %d. günden itibaren yeni yardımcı yok.</tr>
+            <ro>Salarii datorate: %s. Niciun ajutor nou din ziua %d.</ro>
+            <sv>Skyldiga löner: %s. Inga nya hjälpare från dag %d.</sv>
+            <fi>Maksamattomat palkat: %s. Ei uusia apulaisia päivästä %d alkaen.</fi>
+            <no>Skyldige lønninger: %s. Ingen nye hjelpere fra dag %d.</no>
+            <jp>未払いの賃金: %s。%d日目から新しいヘルパーは開始できません。</jp>
+            <kr>미납 임금: %s. %d일부터 새 헬퍼를 시작할 수 없습니다.</kr>
+            <ct>欠付工資:%s。從第 %d 天起不能啟動新的幫手。</ct>
+            <ea>Salarios adeudados: %s. Sin nuevos ayudantes desde el día %d.</ea>
+            <fc>Salaires dus : %s. Aucun nouvel assistant à partir du jour %d.</fc>
+            <id>Upah terutang: %s. Tidak ada pembantu baru mulai hari ke-%d.</id>
+            <vi>Lương còn nợ: %s. Không có người giúp việc mới từ ngày %d.</vi>
+        </text>
+
+        <text name="wc_debt_decline_button">
+            <en>Decline (owed +20%, then no new helpers)</en>
+            <de>Ablehnen (+20 % geschuldet, dann keine neuen Helfer)</de>
+            <fr>Refuser (dû +20 %, puis aucun nouvel assistant)</fr>
+            <pl>Odrzuć (należność +20 %, potem brak nowych pomocników)</pl>
+            <es>Rechazar (se debe +20 %, luego sin nuevos ayudantes)</es>
+            <it>Rifiuta (dovuto +20 %, poi nessun nuovo aiutante)</it>
+            <cz>Odmítnout (dluh +20 %, pak žádní noví pomocníci)</cz>
+            <br>Recusar (dívida +20 %, depois sem novos ajudantes)</br>
+            <uk>Відхилити (борг +20 %, потім без нових помічників)</uk>
+            <ru>Отклонить (долг +20 %, затем без новых помощников)</ru>
+            <da>Afvis (skyldig +20 %, derefter ingen nye hjælpere)</da>
+            <pt>Recusar (dívida +20 %, depois sem novos ajudantes)</pt>
+            <nl>Weigeren (schuld +20 %, daarna geen nieuwe helpers)</nl>
+            <hu>Elutasítás (tartozás +20 %, utána nincs új segéd)</hu>
+            <tr>Reddet (borç +%20, sonra yeni yardımcı yok)</tr>
+            <ro>Refuză (datorie +20 %, apoi niciun ajutor nou)</ro>
+            <sv>Avslå (skuld +20 %, sedan inga nya hjälpare)</sv>
+            <fi>Hylkää (velkaa +20 %, sitten ei uusia apulaisia)</fi>
+            <no>Avslå (skyldig +20 %, deretter ingen nye hjelpere)</no>
+            <jp>拒否(未払い +20 %、その後は新しいヘルパー不可)</jp>
+            <kr>거절 (미납 +20 %, 이후 새 헬퍼 불가)</kr>
+            <ct>拒絕(欠款 +20 %,之後不能啟動新的幫手)</ct>
+            <ea>Rechazar (se debe +20 %, luego sin nuevos ayudantes)</ea>
+            <fc>Refuser (dû +20 %, puis aucun nouvel assistant)</fc>
+            <id>Tolak (terutang +20 %, lalu tanpa pembantu baru)</id>
+            <vi>Từ chối (nợ +20 %, sau đó không có người giúp việc mới)</vi>
+        </text>
+
+        <text name="wc_debt_pay_button">
+            <en>Pay owed</en>
+            <de>Schulden zahlen</de>
+            <fr>Payer la dette</fr>
+            <pl>Zapłać zaległość</pl>
+            <es>Pagar deuda</es>
+            <it>Paga il debito</it>
+            <cz>Zaplatit dluh</cz>
+            <br>Pagar dívida</br>
+            <uk>Сплатити борг</uk>
+            <ru>Погасить долг</ru>
+            <da>Betal gæld</da>
+            <pt>Pagar dívida</pt>
+            <nl>Schuld betalen</nl>
+            <hu>Tartozás kifizetése</hu>
+            <tr>Borcu öde</tr>
+            <ro>Plătește datoria</ro>
+            <sv>Betala skuld</sv>
+            <fi>Maksa velka</fi>
+            <no>Betal gjeld</no>
+            <jp>未払いを支払う</jp>
+            <kr>미납금 지불</kr>
+            <ct>支付欠款</ct>
+            <ea>Pagar deuda</ea>
+            <fc>Payer la dette</fc>
+            <id>Bayar utang</id>
+            <vi>Trả nợ</vi>
         </text>
 </l10n>
 

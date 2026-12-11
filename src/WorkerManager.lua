@@ -211,6 +211,8 @@ function WorkerManager:onMissionLoaded()
             end
             -- WC-T9: the day's unsettled wages from the save, billed at the next midnight.
             WorkerUnsettledWages.load(self.workerSystem, g_currentMission.missionInfo, fm and fm.mergedFarms)
+            -- WC-166: the unpaid-wage debt and its due day.
+            self.workerSystem:loadWageDebt(g_currentMission.missionInfo, fm and fm.mergedFarms)
         end
     end
 
@@ -305,6 +307,7 @@ function WorkerManager:saveWageBooks(missionInfo)
         -- reload cannot drop wages owed (monthly mode settles once at month end).
         self.workerSystem:saveMonthlyState(missionInfo)
         WorkerUnsettledWages.save(self.workerSystem, missionInfo)
+        self.workerSystem:saveWageDebt(missionInfo)
     end
 end
 
@@ -837,6 +840,15 @@ function WorkerManager:getHiresUsedToday()
 end
 
 function WorkerManager:_doHire(slot, farmId)
+    -- WC-166: nobody is hired while the farm's unpaid wages block new helpers.
+    local ws = self.workerSystem
+    if ws ~= nil then
+        local hireFarm = ws:_resolveBillingFarmId(farmId)
+        if hireFarm ~= nil and ws:isWageBlocked(hireFarm) then
+            ws:noticeWageBlock(hireFarm)
+            return false
+        end
+    end
     local pool = self:getRecruitPool()
     slot = slot or 1
     local cand = pool[slot]

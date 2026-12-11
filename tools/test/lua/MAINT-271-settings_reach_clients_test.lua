@@ -34,7 +34,7 @@
 --   X1  the shutdown save sends nothing
 --   E1  without NetworkSync, the own WCRosterSyncEvent carries the settings and the client applies them
 --
---!load: tools/test/lua/networksync_fixture/engine_stubs.lua, tools/test/lua/networksync_fixture/Logger.lua, tools/test/lua/networksync_fixture/RealisticFarmingSyncEvent.lua, tools/test/lua/networksync_fixture/NetworkSync.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/integrations/WorkerNetworkSyncBridge.lua, src/settings/SettingsHubBridge.lua, src/gui/WCDashboardFrame.lua, src/gui/WCMenuPage.lua, src/gui/WCAboutFrame.lua, src/gui/WCWorkerStatsFrame.lua, src/gui/WCWageSettingsFrame.lua, src/gui/WcRfPdaGuest.lua
+--!load: tools/test/lua/networksync_fixture/engine_stubs.lua, tools/test/lua/networksync_fixture/Logger.lua, tools/test/lua/networksync_fixture/RealisticFarmingSyncEvent.lua, tools/test/lua/networksync_fixture/NetworkSync.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/integrations/WorkerNetworkSyncBridge.lua, src/settings/SettingsHubBridge.lua, src/gui/WCDashboardFrame.lua, src/gui/WCMenuPage.lua, src/gui/WCAboutFrame.lua, src/gui/WCWorkerStatsFrame.lua, src/gui/WCWageSettingsFrame.lua, src/gui/WcRfPdaGuest.lua
 
 
 local INFO = {}

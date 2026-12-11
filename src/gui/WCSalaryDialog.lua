@@ -50,6 +50,11 @@ end
 -- ─────────────────────────────────────────────────────────
 -- Data injection — call before g_gui:showGui
 -- ─────────────────────────────────────────────────────────
+--- WC-166: the line about an unpaid-wage debt from before (nil for none).
+function WCSalaryDialog:setDebtLine(line)
+    self.debtLine = line
+end
+
 function WCSalaryDialog:setData(entries, total, month, isPenalty, onPay, onDecline)
     self.salaryEntries     = entries or {}
     self.totalAmount       = total or 0
@@ -91,7 +96,10 @@ function WCSalaryDialog:populateUI()
     end
 
     if self.txtPenalty then
-        if self.isPenaltyMonth then
+        if self.debtLine ~= nil then
+            self.txtPenalty:setText(self.debtLine)
+            self.txtPenalty:setVisible(true)
+        elseif self.isPenaltyMonth then
             self.txtPenalty:setText(">> LATE PAYMENT PENALTY: 20% surcharge applied! <<")
             self.txtPenalty:setVisible(true)
         else
@@ -123,7 +131,7 @@ function WCSalaryDialog:populateUI()
         if self.isPenaltyMonth then
             self.txtBtnDecline:setText("Decline (penalty already applied)")
         else
-            self.txtBtnDecline:setText("Decline (20% penalty next month)")
+            self.txtBtnDecline:setText(g_i18n:getText("wc_debt_decline_button"))
         end
     end
 end

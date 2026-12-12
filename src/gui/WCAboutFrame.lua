@@ -113,15 +113,14 @@ function WCAboutFrame:refresh()
     -- so it always reflects the player's current configuration.
     if settings ~= nil then
         local rate     = settings:getWageRate()
-        local isHourly = settings.costMode == Settings.COST_MODE_HOURLY
         if self.txtEffRate then
-            local rateStr = (g_i18n and g_i18n:formatMoney(rate, 0, true, false) or tostring(rate)); self.txtEffRate:setText(rateStr .. (isHourly and " / h" or " / ha"))
+            local rateStr = (g_i18n and g_i18n:formatMoney(rate, 0, true, false) or tostring(rate)); self.txtEffRate:setText(rateStr .. " / h")
         end
         if self.txtRateLabel then
             self.txtRateLabel:setText(settings:getWageLevelName())
         end
         if self.txtCostMode then
-            self.txtCostMode:setText(g_i18n:getText(isHourly and "wc_cost_mode_hourly" or "wc_cost_mode_hectare"))
+            self.txtCostMode:setText(g_i18n:getText("wc_cost_mode_hourly"))
         end
     end
 end

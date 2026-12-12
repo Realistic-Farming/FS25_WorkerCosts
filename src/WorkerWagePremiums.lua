@@ -23,15 +23,11 @@ function WorkerSystem:_presentWorkTimeFactor()
 end
 
 --- WC-T4: the night/rain factor averaged over the work a vehicle accrued since its
---- last settlement, weighted by what the bill counts (hours, or hectares in
---- per-hectare mode). 1.0 when nothing accrued, or when a row has no weighted value
---- (a defensive guard: no path on this build creates such a row). Clamped to the
---- factor range [1, NIGHT_MULT x WEATHER_MULT].
-function WorkerSystem:_accruedWorkTimeFactor(vehicleId, hoursWorked, hectaresWorked)
+--- last settlement, weighted by the hours the bill counts. 1.0 when nothing accrued,
+--- or when a row has no weighted value (a defensive guard: no path on this build
+--- creates such a row). Clamped to the factor range [1, NIGHT_MULT x WEATHER_MULT].
+function WorkerSystem:_accruedWorkTimeFactor(vehicleId, hoursWorked)
     local weighted, base = self.workerPremiumHours[vehicleId], hoursWorked
-    if self.settings.costMode ~= Settings.COST_MODE_HOURLY then
-        weighted, base = self.workerPremiumHectares[vehicleId], hectaresWorked
-    end
     if weighted == nil or base == nil or base <= 0 then
         return 1.0
     end

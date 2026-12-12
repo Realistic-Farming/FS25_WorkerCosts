@@ -18,7 +18,7 @@ phases.
 | Job detection | One `g_currentMission.aiSystem:getActiveJobs()` call per frame in `WorkerSystem:update` (`src/WorkerSystem.lua:188`). No per-vehicle `onUpdate` polling. |
 | Worker identity | Tracking is keyed by `tostring(worker.vehicle)`, a runtime pointer. Not stable across save/load. No worker entity exists. |
 | Billing | `mission.addMoney` is hooked to suppress the game's built-in `MoneyType.AI` helper wages, then the mod charges its own via `MoneyType.OTHER` (`src/WorkerSystem.lua:89`, `:301`). |
-| Wage model | Hourly OR per-hectare, single base rate x skill multiplier (0.8-1.2 from `job:getSkillLevel()`), plus a monthly salary dialog with a 20% late penalty. |
+| Wage model | Hourly (per-hectare was removed in WC-T2), single base rate x skill multiplier (0.8-1.2 from `job:getSkillLevel()`), plus a monthly salary dialog with a 20% late penalty. |
 | Persistence | Settings only (`FS25_WorkerCosts.xml`). No worker data is saved. |
 | UI | Full in-game menu suite already exists: `WCDashboardFrame`, `WCWorkerStatsFrame`, `WCWageSettingsFrame`, `WCSalaryDialog`. |
 | Multiplayer | No network/event layer in the mod. |

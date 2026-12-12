@@ -121,6 +121,14 @@
 - [ ] `WorkerJobTracker` still binds a roster worker to an NPC job, so that worker gains XP and fatigue unpaid. Not part of this fix.
 - [ ] The free job is found by its shape (a getter on the job object). A marker set by NPC Favor would be sturdier, but needs both mods to change together.
 
+## 2026-12-07: the Per Hectare cost mode is removed (#167)
+
+- [x] `src/settings/Settings.lua`: `setCostMode` stores 1 for any value; `getCostModeName` returns "Hourly"; `validateSettings` moves a saved 2 to 1 with one log line and a flag (not saved); `takePerHectareMigration` and `perHectareRemovedText` (key `wc_notice_per_hectare_removed`). `src/WorkerSystem.lua`: hourly price only, the hectare tables and their accrual removed, the one notice after the enabled check; `calculateLaborCost` keeps its argument slot (ignored). `src/WorkerUnsettledWages.lua`: no hectare values written; an area-only row is dropped with a log line. `src/WorkerManager.lua`: the snapshot carries `costMode` 1, `isHourly` true and "Hourly"; the server accepts only 1 from a client.
+- [x] Writers: the Wage Settings tab (option and section removed from the layout), `WorkerSettingsUI` (no row), `WcRfPdaGuest` (the row of the shared page hidden and the four rows under it moved up), the console command, `SettingsHubBridge` (row removed). Text: guide, help, About, README, l10n keys of the mode removed.
+- [x] Bar `WC-T2-remove_per_hectare_test.lua`; battery `tools/test/mutate_wc_t2_remove_per_hectare.py`, 26 of 26; the WC-T4, WC-T9 and MAINT-290 batteries updated for the new lines.
+- [~] In game (multiplayer, dedicated server): not run.
+- [ ] The shared `RfPdaMenuPage.xml` (11 suite mods) still declares the Cost Mode row; remove it in the next coordinated update of that page. Card A keeps its height, so one free row is at its foot.
+
 ## 2026-12-06: a listen server bills the helpers of every farm (#163)
 
 - [x] New `src/WorkerListenHost.lua` (sourced in `src/main.lua`): `_billsEveryFarm` (`missionDynamicInfo.isMultiplayer` on the server), `_isListenHost`, `_listenHostBillsFarm` (the farm must exist), `_isShownFarm`, `_isPaidWithoutDialog`, `_declinePenaltyApplies`, `_payPartsWithoutDialog`. `src/WorkerSystem.lua`: `getActiveWorkers(forBilling)`; `update` and `processWorkerPayments` bill every farm on a multiplayer server; the screens keep the local farm; host-only notices and Month figure; the monthly bill pays other farms' parts when it is made; the dialog lists unpaid parts with each part's own penalty; `declinedFarmId` (the farm whose rows the Decline returned) and each part's `penaltyApplied` saved in `workerMonthlySalary.xml`; `remapMergedFarms` moves the declining farm. `src/WorkerJobTracker.lua`: comment only.

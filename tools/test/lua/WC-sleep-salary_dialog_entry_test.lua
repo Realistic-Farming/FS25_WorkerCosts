@@ -1,4 +1,4 @@
---!load: src/settings/Settings.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua
+--!load: src/settings/Settings.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
 -- WC sleep/salary dialog: entry-point bar.
 --
 -- Entry points under test, production's real functions:

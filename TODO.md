@@ -97,6 +97,13 @@
 - [ ] Restored rows are priced without the helper's skill factor (no job object), like dismissed rows today.
 - [ ] The dashboard estimate does not show restored rows until they are billed at midnight.
 
+## 2026-12-10: NPC Favor's own jobs are not billed
+
+- [x] `src/WorkerSystem.lua`: `WorkerSystem._isNpcFreeJob(job)` (a getter set on the job object, `rawget`, that returns a number of 0 or less); `getActiveWorkers` skips such a job, so billing, the estimate and the screens agree.
+- [x] Bar `WC-NPC-own_jobs_not_billed_test.lua`; battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13.
+- [ ] `WorkerJobTracker` still binds a roster worker to an NPC job, so that worker gains XP and fatigue unpaid. Not part of this fix.
+- [ ] The free job is found by its shape (a getter on the job object). A marker set by NPC Favor would be sturdier, but needs both mods to change together.
+
 ## 2026-12-07: the Per Hectare cost mode is removed (#167)
 
 - [x] `src/settings/Settings.lua`: `setCostMode` stores 1 for any value; `getCostModeName` returns "Hourly"; `validateSettings` moves a saved 2 to 1 with one log line and a flag (not saved); `takePerHectareMigration` and `perHectareRemovedText` (key `wc_notice_per_hectare_removed`). `src/WorkerSystem.lua`: hourly price only, the hectare tables and their accrual removed, the one notice after the enabled check; `calculateLaborCost` keeps its argument slot (ignored). `src/WorkerUnsettledWages.lua`: no hectare values written; an area-only row is dropped with a log line. `src/WorkerManager.lua`: the snapshot carries `costMode` 1, `isHourly` true and "Hourly"; the server accepts only 1 from a client.

@@ -71,21 +71,17 @@
             </GuiElement>
 
             <!-- ============================================================ -->
-            <!-- PANEL 2 — FORMULAS: Hourly vs Hectare + live configuration    -->
+            <!-- PANEL 2: FORMULAS, Hourly + live configuration              -->
             <!-- ============================================================ -->
             <GuiElement id="paneFormulas" position="0px -40px" size="1040px 520px">
 
-                <!-- LEFT: how wages are calculated, one section per mode -->
+                <!-- LEFT: how wages are calculated (Hourly, the only mode) -->
                 <ThreePartBitmap profile="fs25_primaryMenuContainerBg" width="580px" height="500px" position="0px 0px">
                     <Bitmap profile="fs25_menuContainerArrow"/>
                     <GuiElement profile="fs25_subCategoryContainer" width="540px">
                         <Text profile="WC_SectionTitle" position="10px -10px" text="$l10n_wc_cost_mode_hourly"/>
                         <ThreePartBitmap profile="fs25_lineSeparatorTop" position="5px -34px" width="520px"/>
                         <Text profile="WC_BodyText" position="10px -54px" size="520px 150px" textMaxNumLines="6" text="$l10n_wc_about_hourly_body"/>
-
-                        <Text profile="WC_SectionTitle" position="10px -220px" text="$l10n_wc_cost_mode_hectare"/>
-                        <ThreePartBitmap profile="fs25_lineSeparatorTop" position="5px -244px" width="520px"/>
-                        <Text profile="WC_BodyText" position="10px -264px" size="520px 180px" textMaxNumLines="8" text="$l10n_wc_about_hectare_body"/>
                     </GuiElement>
                 </ThreePartBitmap>
 

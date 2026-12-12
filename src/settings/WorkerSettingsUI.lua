@@ -1,7 +1,7 @@
 -- =========================================================
 -- FS25 Worker Costs Mod (version 1.0.4.0)
 -- =========================================================
--- Hourly or per-hectare wages for workers
+-- Hourly wages for workers
 -- =========================================================
 -- Author: TisonK
 -- =========================================================
@@ -80,23 +80,6 @@ function WorkerSettingsUI:inject()
         end
     )
     
-    local costModeOptions = {
-        getTextSafe("wc_costmode_1"),
-        getTextSafe("wc_costmode_2")
-    }
-    
-    local costModeOpt = UIHelper.createMultiOption(
-        layout,
-        "wc_costmode",
-        "wc_costmode",
-        costModeOptions,
-        self.settings.costMode,
-        function(val)
-            self.settings.costMode = val
-            self.settings:save()
-        end
-    )
-    
     local wageOptions = {
         getTextSafe("wc_diff_1"),
         getTextSafe("wc_diff_2"),
@@ -140,7 +123,6 @@ function WorkerSettingsUI:inject()
 
     self.enabledOption         = enabledOpt
     self.debugOption           = debugOpt
-    self.costModeOption        = costModeOpt
     self.wageLevelOption       = wageOpt
     self.notificationsOption   = notificationsOpt
     self.monthlySalaryOption   = monthlySalaryOpt
@@ -169,10 +151,6 @@ function WorkerSettingsUI:refreshUI()
         self.debugOption:setState(self.settings.debugMode and 2 or 1)
     end
     
-    if self.costModeOption and self.costModeOption.setState then
-        self.costModeOption:setState(self.settings.costMode)
-    end
-    
     if self.wageLevelOption and self.wageLevelOption.setState then
         self.wageLevelOption:setState(self.settings.wageLevel)
     end
@@ -195,7 +173,7 @@ end
 -- [MAINTENANCE row 290] The admin options are the server's: a client whose user is not master sees them locked.
 function WorkerSettingsUI:applyAdminLock()
     local locked = not Settings.canEditAdminSettings()
-    for _, opt in ipairs({ self.enabledOption, self.costModeOption, self.wageLevelOption, self.monthlySalaryOption }) do
+    for _, opt in ipairs({ self.enabledOption, self.wageLevelOption, self.monthlySalaryOption }) do
         if opt ~= nil and opt.setDisabled ~= nil then opt:setDisabled(locked) end
     end
 end

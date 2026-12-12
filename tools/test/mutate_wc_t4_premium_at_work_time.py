@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """WC-T4: night and rain premiums follow the hours worked: does the bar catch the wrong fixes?
 
-11 mutants, each a plausible wrong version, and each must send WC-T4-premium_at_work_time_test.lua RED:
+9 mutants, each a plausible wrong version, and each must send WC-T4-premium_at_work_time_test.lua RED:
 
   M1  settlement ignores the accrued factor (reads the present moment)            D2 R1 K1 S1
   M2  frame factor fixed at 1 (premium never accrues)                             N1 N2 N3 R1 R2
@@ -10,11 +10,11 @@
   M4  rain dropped from the present factor                                        R1 R2
   M5  accrued factor divides by the wrong total (premium only)                    N2 N3 R1
   M6  dismissed row keeps its premium entry                                       K2
-  M8  per-hectare factor weighted by hours, not area                              H2
   M9  a missing premium value bills at factor 0                                   H3
   M10  the next day's factor carries the previous day's weight                    N4
-  M11  the per-hectare estimate reads the present moment for area already worked  E4
   M7  a work-time factor is ignored and the present moment is read                E3 D2
+
+M8 and M11 (the per-hectare cases) went with the Per Hectare mode (WC-T2).
 
 Each mutant undoes one piece of the per-frame premium accrual or the settlement's use of
 it. The clamp to [1, NIGHT x WEATHER] has no mutant: no path produces a weighted value
@@ -55,7 +55,7 @@ FILES = {
 # (id, what it does, file key, [(needle, replacement, exact count), ...])
 MUTATIONS = [
     ('M1', 'settlement ignores the accrued factor (reads the present moment)', 'WS',
-     [('self:_accruedWorkTimeFactor(vehicleId, hoursWorked, hectaresWorked))\n', 'nil)\n', 2)]),
+     [('self:_accruedWorkTimeFactor(vehicleId, hoursWorked))\n', 'nil)\n', 2)]),
     ('M2', 'frame factor fixed at 1 (premium never accrues)', 'WS',
      [('        frameFactor = self:_presentWorkTimeFactor()\n', '        frameFactor = 1.0\n', 1)]),
     ('M3', 'premium hours not reset after a settlement', 'WS',
@@ -66,14 +66,10 @@ MUTATIONS = [
      [('    return math.max(1.0, math.min(maxFactor, weighted / base))\n', '    return weighted > base and WorkerSystem.NIGHT_MULT or 1.0\n', 1)]),
     ('M6', 'dismissed row keeps its premium entry', 'WS',
      [('            self.workerPremiumHours[vehicleId] = nil\n', '', 1)]),
-    ('M8', 'per-hectare factor weighted by hours, not area', 'WP',
-     [('        weighted, base = self.workerPremiumHectares[vehicleId], hectaresWorked\n', '', 1)]),
     ('M9', 'a missing premium value bills at factor 0', 'WP',
      [('    if weighted == nil or base == nil or base <= 0 then\n        return 1.0\n', '    if base == nil or base <= 0 then\n        return 1.0\n    end\n    if weighted == nil then\n        return 0\n', 1)]),
     ('M10', "the next day's factor carries the previous day's weight", 'WS',
      [('clean\n            self.workerHours[vehicleId] = 0\n            self.workerPremiumHours[vehicleId] = 0\n', 'clean\n            self.workerHours[vehicleId] = 0\n            self.workerPremiumHours[vehicleId] = (self.workerPremiumHours[vehicleId] or 0) * 0.5\n', 1)]),
-    ('M11', 'the per-hectare estimate reads the present moment for area already worked', 'WS',
-     [('                self:_accruedWorkTimeFactor(vehicleId, 0, hectares))\n', '                nil)\n', 1)]),
     ('M7', 'a work-time factor is ignored and the present moment is read', 'WS',
      [('    if workTimeFactor ~= nil then\n', '    if false then\n', 1)]),
 ]

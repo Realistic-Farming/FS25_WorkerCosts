@@ -1,7 +1,7 @@
 -- =========================================================
 -- FS25 Worker Costs Mod (version 1.0.4.0)
 -- =========================================================
--- Hourly or per-hectare wages for workers
+-- Hourly wages for workers
 -- =========================================================
 -- Author: TisonK
 -- =========================================================
@@ -20,6 +20,10 @@ Settings.WAGE_LEVEL_MEDIUM = 2
 Settings.WAGE_LEVEL_HIGH = 3
 
 Settings.COST_MODE_HOURLY = 1
+-- WC-T2: Per Hectare (2) was removed. It billed nothing: no FS25 job reports an area.
+-- Hourly is the only cost mode. Only validateSettings reads this value, to move a saved 2
+-- to Hourly. costMode stays in the settings file and on the wire; a server of this version
+-- always sends 1 (multiplayer peers run the same mod version).
 Settings.COST_MODE_PER_HECTARE = 2
 
 ---@param manager SettingsManager
@@ -77,22 +81,38 @@ function Settings:getWageRate()
     end
 end
 
+--- WC-T2: Hourly is the only cost mode. Any other value is refused with a warning, and
+--- the mode stays Hourly.
 ---@param mode number
 function Settings:setCostMode(mode)
-    if mode == Settings.COST_MODE_HOURLY or mode == Settings.COST_MODE_PER_HECTARE then
-        self.costMode = mode
-        local modeName = mode == Settings.COST_MODE_HOURLY and "Hourly" or "Per Hectare"
-        Logging.info("Worker Costs Mod: Cost mode changed to: %s", modeName)
+    if mode ~= Settings.COST_MODE_HOURLY then
+        Logging.warning("Worker Costs Mod: Cost mode %s refused: Hourly is the only cost mode (Per Hectare was removed)", tostring(mode))
     end
+    self.costMode = Settings.COST_MODE_HOURLY
 end
 
 ---@return string
 function Settings:getCostModeName()
-    if self.costMode == Settings.COST_MODE_HOURLY then
-        return "Hourly"
-    else
-        return "Per Hectare"
+    return "Hourly"   -- WC-T2: the only cost mode
+end
+
+--- WC-T2: true once after a load that moved a saved Per Hectare setting to Hourly
+--- (validateSettings sets the flag, which is not saved). Clears the flag.
+function Settings:takePerHectareMigration()
+    if not self.migratedFromPerHectare then
+        return false
     end
+    self.migratedFromPerHectare = nil
+    return true
+end
+
+--- WC-T2: the one notice for that load.
+function Settings.perHectareRemovedText()
+    local key = "wc_notice_per_hectare_removed"
+    if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText(key) then
+        return g_i18n:getText(key)
+    end
+    return "Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour."
 end
 
 function Settings:load()
@@ -110,8 +130,17 @@ function Settings:validateSettings()
         self.wageLevel = Settings.WAGE_LEVEL_MEDIUM
     end
     
-    if self.costMode ~= Settings.COST_MODE_HOURLY and self.costMode ~= Settings.COST_MODE_PER_HECTARE then
-        Logging.warning("Worker Costs Mod: Invalid costMode value %d, resetting to Hourly", self.costMode)
+    -- WC-T2: a file from a version with Per Hectare. The flag (not saved) lets
+    -- WorkerSystem show one notice when the mission has started; the next settings save
+    -- (any edit, or the shutdown save) writes 1.
+    if self.costMode == Settings.COST_MODE_PER_HECTARE then
+        if not self.migratedFromPerHectare then   -- one line, also if the file is read twice in a load
+            Logging.info("Worker Costs Mod: The Per Hectare cost mode was removed (it charged nothing). This save now bills helpers by the hour")
+        end
+        self.costMode = Settings.COST_MODE_HOURLY
+        self.migratedFromPerHectare = true
+    elseif self.costMode ~= Settings.COST_MODE_HOURLY then
+        Logging.warning("Worker Costs Mod: Invalid costMode value %s, resetting to Hourly", tostring(self.costMode))
         self.costMode = Settings.COST_MODE_HOURLY
     end
     

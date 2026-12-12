@@ -524,7 +524,7 @@ function WCRosterPanel:drawDetailPane(snap)
     -- Wage line: base -> effective, with the skill delta called out.
     y = y - 0.026
     local base, eff = d.baseRate or 0, d.effRate or (d.baseRate or 0)
-    local unit = (snap and snap.finance and snap.finance.isHourly == false) and "/ha" or "/h"
+    local unit = "/h"   -- WC-T2: Hourly is the only cost mode
     local wageStr = string.format("Wage   %s -> %s %s", fmt(base), fmt(eff), unit)
     if (eff - base) >= 0.5 then
         wageStr = wageStr .. string.format("  (+%s skill)", fmt(eff - base))

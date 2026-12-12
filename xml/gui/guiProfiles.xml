@@ -98,7 +98,7 @@
         <textColor value="0.2 0.8 0.2 1"/>
     </Profile>
 
-    <!-- Filter switcher (Hourly / Per Hectare toggle) -->
+    <!-- Filter switcher (option rows, e.g. the Compensation Tier) -->
     <Profile name="WC_FilterSwitcher" extends="fs25_subCategorySelector" with="anchorTopLeft"/>
 
     <!-- Compact on/off toggle for settings checkboxes (fs25_optionCheckbox does not exist in FS25 1.17) -->

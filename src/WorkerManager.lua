@@ -1,7 +1,7 @@
 -- =========================================================
 -- FS25 Worker Costs Mod (version 1.0.4.0)
 -- =========================================================
--- Hourly or per-hectare wages for workers
+-- Hourly wages for workers
 -- =========================================================
 -- Author: TisonK
 -- =========================================================
@@ -444,7 +444,6 @@ function WorkerManager:getServerSnapshot()
     local settings   = self.settings
     local workerSys  = self.workerSystem
     local baseRate   = (settings and settings.getWageRate and settings:getWageRate()) or 0
-    local isHourly   = (settings and settings.costMode == Settings.COST_MODE_HOURLY) and true or false
 
     -- Aggregate "this month" accrued wages from the worker system. F223: monthlyCosts
     -- is now nested per farm, and frozen unpaid bills also carry owed base wages, so the
@@ -465,8 +464,10 @@ function WorkerManager:getServerSnapshot()
         recruits = {},
         finance = {
             baseRate        = baseRate,
-            isHourly        = isHourly,
-            costModeName    = (settings and settings.getCostModeName and settings:getCostModeName()) or "",
+            -- WC-T2: Hourly is the only cost mode. Both stay on the wire: FarmTablet's
+            -- Personnel app reads them, and shows "/ha" when isHourly is missing.
+            isHourly        = true,
+            costModeName    = "Hourly",
             wageLevelName   = (settings and settings.getWageLevelName and settings:getWageLevelName()) or "",
             monthAccrued    = math.floor(monthAccrued),
             estIntervalCost = (workerSys and workerSys.getEstimatedIntervalCost and workerSys:getEstimatedIntervalCost()) or 0,
@@ -482,7 +483,7 @@ function WorkerManager:getServerSnapshot()
         -- own file's (applyClientSnapshot applies them on a pure client).
         settings = {
             enabled              = settings ~= nil and settings.enabled ~= false,
-            costMode             = settings and settings.costMode or Settings.COST_MODE_HOURLY,
+            costMode             = Settings.COST_MODE_HOURLY,   -- WC-T2: the only cost mode
             wageLevel            = settings and settings.wageLevel or Settings.WAGE_LEVEL_MEDIUM,
             customRate           = settings and settings.customRate or 0,
             monthlySalaryEnabled = settings ~= nil and settings.monthlySalaryEnabled ~= false,
@@ -653,10 +654,11 @@ function WorkerManager:_sendAdminEditsToServer()
 end
 
 -- [MAINTENANCE row 290] What the server accepts for each admin key: the values the setters, the hub's defs
--- (SettingsHubBridge.lua:47-51) and the snapshot carry. NaN fails both customRate comparisons.
+-- (SettingsHubBridge.lua:47-50) and the snapshot carry. NaN fails both customRate comparisons. costMode is not a
+-- hub row any more (WC-T2): the setter, the snapshot and the file load all hold it at 1 (Hourly).
 WorkerManager.SETTING_CHECKS = {
     enabled              = function(v) return type(v) == "boolean" end,
-    costMode             = function(v) return v == Settings.COST_MODE_HOURLY or v == Settings.COST_MODE_PER_HECTARE end,
+    costMode             = function(v) return v == Settings.COST_MODE_HOURLY end,   -- WC-T2: Per Hectare (2) was removed
     wageLevel            = function(v) return v == Settings.WAGE_LEVEL_LOW or v == Settings.WAGE_LEVEL_MEDIUM or v == Settings.WAGE_LEVEL_HIGH end,
     customRate           = function(v) return type(v) == "number" and v >= 0 and v <= 1000 end,
     monthlySalaryEnabled = function(v) return type(v) == "boolean" end,

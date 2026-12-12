@@ -72,7 +72,6 @@ function WCWorkerStatsFrame:refreshLive()
     -- One settlement period = one in-game day; a helper that works all of it works
     -- 24 / time scale operating hours (WC-165), the hours the bill counts.
     local intervalHrs = ws:getOperatingHoursPerGameDay()
-    local isHourly    = (settings.costMode == Settings.COST_MODE_HOURLY)
 
     -- Active worker count (big)
     if self.txtWorkerCount then
@@ -81,13 +80,9 @@ function WCWorkerStatsFrame:refreshLive()
 
     -- Cost per worker per interval
     if self.txtCostPerWorker then
-        if isHourly and workerCount > 0 then
+        if workerCount > 0 then
             local costPer = math.floor(rate * intervalHrs)
             self.txtCostPerWorker:setText(g_i18n:formatMoney(costPer, 0, true, false))
-        elseif workerCount > 0 then
-            -- Per-hectare: average of the accrued costs so far this interval
-            local total = ws:getEstimatedIntervalCost(workerCount)
-            self.txtCostPerWorker:setText(g_i18n:formatMoney(math.floor(total / workerCount), 0, true, false))
         else
             self.txtCostPerWorker:setText("-")
         end
@@ -109,14 +104,7 @@ function WCWorkerStatsFrame:refreshLive()
             local lines = {}
             local roster = g_WorkerManager.workerRoster
             for _, w in ipairs(workers) do
-                local cost
-                if isHourly then
-                    cost = math.floor(rate * intervalHrs)
-                else
-                    -- Per-hectare: cost accrued from area worked so far this interval (#46)
-                    local hectares = ws.workerHectares[tostring(w.vehicle)] or 0
-                    cost = math.floor(rate * hectares)
-                end
+                local cost = math.floor(rate * intervalHrs)
                 -- Phase 4: surface the roster worker's level + fatigue next to the cost.
                 local tag = ""
                 if roster then

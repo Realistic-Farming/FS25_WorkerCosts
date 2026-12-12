@@ -118,8 +118,7 @@ end
 
 -- Indicative wage cost for one job (currency). Mirrors the steady-state rate the
 -- roster snapshot advertises: base x level-efficiency x fatigue surcharge (Master
--- immune), times hours. In per-hectare mode wage is not hours-based, so this is a
--- best-effort estimate for the resume, not a billed figure.
+-- immune), times hours. An estimate for the resume, not a billed figure.
 function JobMonitor:_estimateWage(hours, level, fatigue)
     local settings = HireHallCore.settings
     local rate = (settings and settings.getWageRate and settings:getWageRate()) or 0

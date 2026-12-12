@@ -1,7 +1,7 @@
 -- =========================================================
 -- FS25 Worker Costs Mod (version 1.0.4.0)
 -- =========================================================
--- Hourly or per-hectare wages for workers
+-- Hourly wages for workers
 -- =========================================================
 -- Author: TisonK
 -- =========================================================
@@ -25,7 +25,7 @@ function WorkerSettingsGUI:registerConsoleCommands()
     
     addConsoleCommand("WorkerCostsEnable", "Enable Worker Costs Mod", "consoleCommandWorkerCostsEnable", self)
     addConsoleCommand("WorkerCostsDisable", "Disable Worker Costs Mod", "consoleCommandWorkerCostsDisable", self)
-    addConsoleCommand("WorkerCostsSetCostMode", "Set cost mode (1=Hourly, 2=Per Hectare)", "consoleCommandSetCostMode", self)
+    addConsoleCommand("WorkerCostsSetCostMode", "Removed: Hourly is the only cost mode", "consoleCommandSetCostMode", self)
     addConsoleCommand("WorkerCostsSetNotifications", "Enable/disable notifications (true/false)", "consoleCommandSetNotifications", self)
     addConsoleCommand("WorkerCostsSetCustomRate", "Set custom wage rate (0 = use wage level)", "consoleCommandSetCustomRate", self)
     addConsoleCommand("WorkerCostsTestPayment", "Test wage payment system", "consoleCommandTestPayment", self)
@@ -58,7 +58,6 @@ function WorkerSettingsGUI:consoleCommandHelp()
     print("workerCosts - Show this help")
     print("WorkerCostsEnable/Disable - Toggle mod")
     print("WorkerCostsSetWageLevel 1|2|3 - Set wage level")
-    print("WorkerCostsSetCostMode 1|2 - Set payment mode")
     print("WorkerCostsSetNotifications true|false - Toggle notifications")
     print("WorkerCostsSetCustomRate <rate> - Set custom rate (0 for default)")
     print("WorkerCostsTestPayment - Test payment system")
@@ -126,19 +125,9 @@ function WorkerSettingsGUI:consoleCommandWorkerCostsDisable()
     return "Error: Worker Costs Mod not initialized"
 end
 
+-- WC-T2: the command stays, so an old script or habit gets an answer. It changes nothing.
 function WorkerSettingsGUI:consoleCommandSetCostMode(mode)
-    local costMode = tonumber(mode)
-    if not costMode or (costMode ~= 1 and costMode ~= 2) then
-        return "Invalid cost mode. Use 1 (Hourly) or 2 (Per Hectare)"
-    end
-    
-    if g_WorkerManager and g_WorkerManager.settings then
-        g_WorkerManager.settings:setCostMode(costMode)
-        g_WorkerManager.settings:save()
-        return string.format("Cost mode set to: %s", g_WorkerManager.settings:getCostModeName())
-    end
-    
-    return "Error: Worker Costs Mod not initialized"
+    return "The Per Hectare cost mode was removed (it charged nothing). Hourly is the only cost mode; nothing changed."
 end
 
 function WorkerSettingsGUI:consoleCommandSetNotifications(enabled)
@@ -170,8 +159,7 @@ function WorkerSettingsGUI:consoleCommandSetCustomRate(rate)
         g_WorkerManager.settings.customRate = customRate
         g_WorkerManager.settings:save()
         if customRate > 0 then
-            local unit = (g_WorkerManager.settings.costMode == Settings.COST_MODE_HOURLY) and "/h" or "/ha"
-            return string.format("Custom rate set to: $%d%s", customRate, unit)
+            return string.format("Custom rate set to: $%d/h", customRate)
         else
             return "Custom rate disabled, using wage level setting"
         end
@@ -197,7 +185,7 @@ end
 function WorkerSettingsGUI:consoleCommandShowSettings()
     if g_WorkerManager and g_WorkerManager.settings then
         local settings = g_WorkerManager.settings
-        local unit = settings.costMode == Settings.COST_MODE_HOURLY and "/h" or "/ha"
+        local unit = "/h"
         local info = string.format(
             "=== Worker Costs Mod Settings ===\n" ..
             "Enabled: %s\n" ..

@@ -23,7 +23,7 @@ local function applyChange(key, value)
     if key == "wageLevel" then
         s:setWageLevel(value)
     elseif key == "costMode" then
-        s:setCostMode(value)
+        s:setCostMode(value)   -- WC-T2: not a hub row any more; a stray call still stores Hourly
     else
         s[key] = value
     end
@@ -45,7 +45,6 @@ function WorkerSettingsHubBridge.register(wm)
 
     local defs = {
         { id = "enabled",             type = "bool", default = s.enabled,             adminOnly = true,  label = "Worker Costs Enabled" },
-        { id = "costMode",            type = "enum", default = s.costMode,            adminOnly = true,  values = { 1, 2 }, label = "Cost Mode (1=Hourly, 2=Per Hectare)" },
         { id = "wageLevel",           type = "enum", default = s.wageLevel,           adminOnly = true,  values = { 1, 2, 3 }, label = "Wage Level (1=Low, 2=Medium, 3=High)" },
         { id = "customRate",          type = "float", default = s.customRate,         adminOnly = true,  min = 0, max = 1000, label = "Custom Wage Rate" },
         { id = "monthlySalaryEnabled",type = "bool", default = s.monthlySalaryEnabled,adminOnly = true,  label = "Monthly Salary Summary" },

@@ -97,6 +97,13 @@
 
 - [x] A neighbour's field work from NPC Favor runs as an AI job on a real farm (it borrows the farm so that the job can own the field) and sets its own price getter on the job to 0. That only stopped the game's own fee. Worker Costs bills by the job's farm, so the borrowed farm paid wages for the neighbour's work. Such a job is not billed now. A job class priced at 0 for another reason (Courseplay at a 0% wage) is still billed.
 - [x] Tests: `WC-NPC-own_jobs_not_billed_test.lua` (15 rows; 8 fail with the `development` `WorkerSystem.lua`, and the rest stops on a Lua error); mutation battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13 killed.
+
+## 2026-12-07: the Per Hectare cost mode is removed (#167)
+
+- [x] Hourly is the only cost mode. Per Hectare charged nothing: it read the worked area from `job:getLastHa()`, which no FS25 job has, and Worker Costs still dropped the game's own helper fee. A change to it just before midnight also made the day's hourly wages free.
+- [x] A save that had Per Hectare loads as Hourly, with one log line and one notice. The next settings save writes Hourly. No screen shows the Cost Mode row any more (Wage Settings tab, General Settings, the Realistic Farming page, SettingsHub). The console command `WorkerCostsSetCostMode` stays and changes nothing.
+- [x] Tests: `WC-T2-remove_per_hectare_test.lua` (40 rows; 29 fail with the `development` code); MAINT-271, MAINT-290 and WC-T4 reworked; mutation battery `tools/test/mutate_wc_t2_remove_per_hectare.py`, 26 of 26 killed; full suite 445 rows pass.
+- [x] In game, single player: `development` 9 passed and 9 failed, this change 18 of 18 (the Realistic Farming page built by another suite mod) and 17 of 17 (built by Worker Costs alone).
 - [~] Not proved: multiplayer and a dedicated server.
 
 ## 2026-12-06: a listen server bills the helpers of every farm (#163)

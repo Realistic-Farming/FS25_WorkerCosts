@@ -189,67 +189,6 @@
             <vi>Bật/tắt chế độ gỡ lỗi (ghi nhật ký thêm)</vi>
         </text>
         
-        
-        <text name="wc_costmode_long">
-            <en>Choose cost calculation: hourly or per hectare</en>
-            <de>Wählen Sie die Kostenberechnung: stündlich oder pro Hektar</de>
-            <fr>Choisissez le calcul des coûts : horaire ou par hectare</fr>
-            <pl>Wybierz obliczanie kosztów: godzinowe lub za hektar</pl>
-            <es>Elegir cálculo de costos: por hora o por hectárea</es>
-            <it>Scegli calcolo costi: orario o per ettaro</it>
-            <cz>Vyberte výpočet nákladů: hodinový nebo na hektar</cz>
-            <br>Escolher cálculo de custos: por hora ou por hectare</br>
-            <uk>Виберіть розрахунок витрат: погодинно або за гектар</uk>
-            <ru>Выбрать расчет расходов: почасово или за гектар</ru>
-        
-            <da>Vælg beregningsmetode for omkostninger: timebaseret eller pr. hektar</da>
-            <pt>Escolher cálculo de custos: por hora ou por hectare</pt>
-            <nl>Kies de kostenberekening: per uur of per hectare</nl>
-            <hu>Költségszámítás választása: óránként vagy hektáronként</hu>
-            <tr>Maliyet hesabını seçin: saatlik veya hektar başına</tr>
-            <ro>Alege calculul costurilor: pe oră sau pe hectar</ro>
-            <sv>Välj kostnadsberäkning: per timme eller per hektar</sv>
-            <fi>Valitse kustannuslaskenta: tunneittain tai hehtaaria kohden</fi>
-            <no>Velg kostnadsberegning: per time eller per hektar</no>
-            <jp>コスト計算を選択：時間ごとまたはヘクタールごと</jp>
-            <kr>비용 계산 방식 선택: 시간당 또는 헥타르당</kr>
-            <ct>選擇成本計算方式：按小時或按公頃</ct>
-            <ea>Elegir cálculo de costos: por hora o por hectárea</ea>
-            <fc>Choisissez le calcul des coûts : horaire ou par hectare</fc>
-            <id>Pilih perhitungan biaya: per jam atau per hektar</id>
-            <vi>Chọn cách tính chi phí: theo giờ hoặc theo hécta</vi>
-        </text>
-        
-        <text name="wc_costmode_1">
-            <en>Hourly ($/h)</en>
-            <de>Stündlich ($/h)</de>
-            <fr>Horaire ($/h)</fr>
-            <pl>Godzinowe ($/h)</pl>
-            <es>Por hora ($/h)</es>
-            <it>Orario ($/h)</it>
-            <cz>Hodinové ($/h)</cz>
-            <br>Por hora ($/h)</br>
-            <uk>Погодинно ($/год)</uk>
-            <ru>Почасово ($/ч)</ru>
-        
-            <da>Timebaseret ($/t)</da>
-        </text>
-        
-        <text name="wc_costmode_2">
-            <en>Per Hectare ($/ha)</en>
-            <de>Pro Hektar ($/ha)</de>
-            <fr>Par hectare ($/ha)</fr>
-            <pl>Za hektar ($/ha)</pl>
-            <es>Por hectárea ($/ha)</es>
-            <it>Per ettaro ($/ha)</it>
-            <cz>Na hektar ($/ha)</cz>
-            <br>Por hectare ($/ha)</br>
-            <uk>За гектар ($/га)</uk>
-            <ru>За гектар ($/га)</ru>
-        
-            <da>Pr. hektar ($/ha)</da>
-        </text>
-        
         <text name="wc_monthly_salary_short">
             <en>Monthly Salary</en>
             <de>Monatliches Gehalt</de>
@@ -280,34 +219,6 @@
             <vi>Lương tháng</vi>
         </text>
 
-        <text name="wc_costmode_short">
-            <en>Cost Mode</en>
-            <de>Kostenmodus</de>
-            <fr>Mode de coût</fr>
-            <pl>Tryb kosztów</pl>
-            <es>Modo de coste</es>
-            <it>Modalità costi</it>
-            <cz>Režim nákladů</cz>
-            <br>Modo de custo</br>
-            <uk>Режим витрат</uk>
-            <ru>Режим затрат</ru>
-            <da>Omkostningsmetode</da>
-            <pt>Modo de custo</pt>
-            <nl>Kostenmodus</nl>
-            <hu>Költségmód</hu>
-            <tr>Maliyet modu</tr>
-            <ro>Mod de cost</ro>
-            <sv>Kostnadsläge</sv>
-            <fi>Kustannustila</fi>
-            <no>Kostnadsmodus</no>
-            <jp>コストモード</jp>
-            <kr>비용 방식</kr>
-            <ct>成本模式</ct>
-            <ea>Modo de costo</ea>
-            <fc>Mode de coût</fc>
-            <id>Mode biaya</id>
-            <vi>Chế độ chi phí</vi>
-        </text>
 
         <text name="wc_difficulty_short">
             <en>Wage Level</en>
@@ -1141,19 +1052,6 @@
             <ru>[EN] Hourly</ru>
             <da>[EN] Hourly</da>
         </text>
-        <text name="wc_cost_mode_hectare">
-            <en>Per Hectare</en>
-            <de>[EN] Per Hectare</de>
-            <fr>[EN] Per Hectare</fr>
-            <es>[EN] Per Hectare</es>
-            <pl>[EN] Per Hectare</pl>
-            <it>[EN] Per Hectare</it>
-            <cz>[EN] Per Hectare</cz>
-            <br>[EN] Per Hectare</br>
-            <uk>[EN] Per Hectare</uk>
-            <ru>[EN] Per Hectare</ru>
-            <da>[EN] Per Hectare</da>
-        </text>
 
         <!-- #80: per-tab sectioned content (headers + short bodies; English-first, [EN] stubs) -->
         <text name="wc_about_core_intro">
@@ -1182,18 +1080,31 @@
             <ru>[EN] Saved Per Game</ru>
             <da>[EN] Saved Per Game</da>
         </text>
+        <text name="wc_notice_per_hectare_removed">
+            <en>Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</en>
+            <de>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</de>
+            <fr>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</fr>
+            <es>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</es>
+            <pl>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</pl>
+            <it>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</it>
+            <cz>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</cz>
+            <br>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</br>
+            <uk>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</uk>
+            <ru>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</ru>
+            <da>[EN] Per Hectare pay was removed: it never charged anything. Your helpers now bill by the hour.</da>
+        </text>
         <text name="wc_about_save_body">
-            <en>Your cost mode, wage level and notification settings are stored per save game and restored on load. In multiplayer, clients stay in sync with the host.</en>
-            <de>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</de>
-            <fr>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</fr>
-            <es>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</es>
-            <pl>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</pl>
-            <it>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</it>
-            <cz>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</cz>
-            <br>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</br>
-            <uk>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</uk>
-            <ru>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</ru>
-            <da>[EN] Cost mode, wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</da>
+            <en>Your wage level and notification settings are stored per save game and restored on load. In multiplayer, clients stay in sync with the host.</en>
+            <de>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</de>
+            <fr>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</fr>
+            <es>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</es>
+            <pl>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</pl>
+            <it>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</it>
+            <cz>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</cz>
+            <br>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</br>
+            <uk>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</uk>
+            <ru>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</ru>
+            <da>[EN] Wage level and notifications are saved per game and restored on load. MP clients stay in sync with the host.</da>
         </text>
         <text name="wc_about_hourly_body">
             <en>A fixed rate per worker for every hour they stay active. The more workers you run and the longer they work, the bigger the bill.</en>
@@ -1207,19 +1118,6 @@
             <uk>[EN] A fixed rate per worker per active hour. More workers and longer shifts mean a bigger bill.</uk>
             <ru>[EN] A fixed rate per worker per active hour. More workers and longer shifts mean a bigger bill.</ru>
             <da>[EN] A fixed rate per worker per active hour. More workers and longer shifts mean a bigger bill.</da>
-        </text>
-        <text name="wc_about_hectare_body">
-            <en>You pay for the area each worker actually covers. Light jobs cost little, large fields cost more. Both modes scale with your Wage Level; the panel on the right shows your live rate, mode and tiers.</en>
-            <de>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</de>
-            <fr>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</fr>
-            <es>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</es>
-            <pl>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</pl>
-            <it>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</it>
-            <cz>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</cz>
-            <br>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</br>
-            <uk>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</uk>
-            <ru>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</ru>
-            <da>[EN] You pay for the area each worker covers. Both modes scale with your Wage Level; the right panel shows your live rate, mode and tiers.</da>
         </text>
         <text name="wc_about_h_xp">
             <en>Experience &amp; Levels</en>
@@ -1313,17 +1211,17 @@
             <da>[EN] Tips</da>
         </text>
         <text name="wc_about_tips_body">
-            <en>Check the Dashboard for a live per-worker cost breakdown, and use the Wage Settings tab to switch cost mode or wage level.</en>
-            <de>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</de>
-            <fr>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</fr>
-            <es>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</es>
-            <pl>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</pl>
-            <it>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</it>
-            <cz>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</cz>
-            <br>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</br>
-            <uk>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</uk>
-            <ru>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</ru>
-            <da>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to switch cost mode or wage level.</da>
+            <en>Check the Dashboard for a live per-worker cost breakdown, and use the Wage Settings tab to change the wage level.</en>
+            <de>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</de>
+            <fr>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</fr>
+            <es>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</es>
+            <pl>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</pl>
+            <it>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</it>
+            <cz>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</cz>
+            <br>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</br>
+            <uk>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</uk>
+            <ru>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</ru>
+            <da>[EN] Check the Dashboard for a live per-worker cost breakdown, and the Wage Settings tab to change the wage level.</da>
         </text>
 
         <text name="wc_label_version">
@@ -1353,148 +1251,6 @@
             <uk>[EN] Payments follow the in-game calendar. Wages accrue while workers are active and are deducted once per in-game day at midnight.</uk>
             <ru>[EN] Payments follow the in-game calendar. Wages accrue while workers are active and are deducted once per in-game day at midnight.</ru>
             <da>Betalinger følger spillets kalender. Lønnen optjenes, mens medarbejderne er aktive, og trækkes automatisk en gang pr. spildag ved midnat.</da>
-        </text>
-        <text name="wc_about_body">
-            <en>Realistic Worker Costs replaces the default worker pay system with a billing model based on real time.
-
-Workers are charged on a fixed schedule regardless of game speed. Each active AI worker costs money every payment interval.
-
-HOURLY MODE
-A fixed rate per worker per hour. Charges scale with how many workers are active and how long they work.
-
-PER-HECTARE MODE
-Workers are charged based on area worked. The per-hectare rate scales with your Wage Level setting.
-
-WAGE SETTINGS
-Adjust Cost Mode, Wage Level, and toggle notifications in the Wage Settings tab. Use Reset to restore defaults.
-
-WORKER STATS
-The Worker Stats tab shows a live breakdown of costs per worker for the current billing interval.
-
-This mod is multiplayer compatible. Settings are saved per save game.</en>
-            <de>Realistische Arbeiterkosten ersetzt das Standard-Arbeiterlohnsystem durch ein Abrechnungsmodell auf Basis von Echtzeit.</de>
-            <fr>Coûts Réalistes des Ouvriers remplace le système de salaire par défaut par un modèle de facturation basé sur le temps réel.</fr>
-            <es>Costos Realistas de Trabajadores reemplaza el sistema de pago de trabajadores predeterminado con un modelo de facturación basado en tiempo real.</es>
-        
-            <pl>[EN] Realistic Worker Costs replaces the default worker pay system with a billing model based on real time.
-
-Workers are charged on a fixed schedule regardless of game speed. Each active AI worker costs money every payment interval.
-
-HOURLY MODE
-A fixed rate per worker per hour. Charges scale with how many workers are active and how long they work.
-
-PER-HECTARE MODE
-Workers are charged based on area worked. The per-hectare rate scales with your Wage Level setting.
-
-WAGE SETTINGS
-Adjust Cost Mode, Wage Level, and toggle notifications in the Wage Settings tab. Use Reset to restore defaults.
-
-WORKER STATS
-The Worker Stats tab shows a live breakdown of costs per worker for the current billing interval.
-
-This mod is multiplayer compatible. Settings are saved per save game.</pl>
-            <it>[EN] Realistic Worker Costs replaces the default worker pay system with a billing model based on real time.
-
-Workers are charged on a fixed schedule regardless of game speed. Each active AI worker costs money every payment interval.
-
-HOURLY MODE
-A fixed rate per worker per hour. Charges scale with how many workers are active and how long they work.
-
-PER-HECTARE MODE
-Workers are charged based on area worked. The per-hectare rate scales with your Wage Level setting.
-
-WAGE SETTINGS
-Adjust Cost Mode, Wage Level, and toggle notifications in the Wage Settings tab. Use Reset to restore defaults.
-
-WORKER STATS
-The Worker Stats tab shows a live breakdown of costs per worker for the current billing interval.
-
-This mod is multiplayer compatible. Settings are saved per save game.</it>
-            <cz>[EN] Realistic Worker Costs replaces the default worker pay system with a billing model based on real time.
-
-Workers are charged on a fixed schedule regardless of game speed. Each active AI worker costs money every payment interval.
-
-HOURLY MODE
-A fixed rate per worker per hour. Charges scale with how many workers are active and how long they work.
-
-PER-HECTARE MODE
-Workers are charged based on area worked. The per-hectare rate scales with your Wage Level setting.
-
-WAGE SETTINGS
-Adjust Cost Mode, Wage Level, and toggle notifications in the Wage Settings tab. Use Reset to restore defaults.
-
-WORKER STATS
-The Worker Stats tab shows a live breakdown of costs per worker for the current billing interval.
-
-This mod is multiplayer compatible. Settings are saved per save game.</cz>
-            <br>[EN] Realistic Worker Costs replaces the default worker pay system with a billing model based on real time.
-
-Workers are charged on a fixed schedule regardless of game speed. Each active AI worker costs money every payment interval.
-
-HOURLY MODE
-A fixed rate per worker per hour. Charges scale with how many workers are active and how long they work.
-
-PER-HECTARE MODE
-Workers are charged based on area worked. The per-hectare rate scales with your Wage Level setting.
-
-WAGE SETTINGS
-Adjust Cost Mode, Wage Level, and toggle notifications in the Wage Settings tab. Use Reset to restore defaults.
-
-WORKER STATS
-The Worker Stats tab shows a live breakdown of costs per worker for the current billing interval.
-
-This mod is multiplayer compatible. Settings are saved per save game.</br>
-            <uk>[EN] Realistic Worker Costs replaces the default worker pay system with a billing model based on real time.
-
-Workers are charged on a fixed schedule regardless of game speed. Each active AI worker costs money every payment interval.
-
-HOURLY MODE
-A fixed rate per worker per hour. Charges scale with how many workers are active and how long they work.
-
-PER-HECTARE MODE
-Workers are charged based on area worked. The per-hectare rate scales with your Wage Level setting.
-
-WAGE SETTINGS
-Adjust Cost Mode, Wage Level, and toggle notifications in the Wage Settings tab. Use Reset to restore defaults.
-
-WORKER STATS
-The Worker Stats tab shows a live breakdown of costs per worker for the current billing interval.
-
-This mod is multiplayer compatible. Settings are saved per save game.</uk>
-            <ru>[EN] Realistic Worker Costs replaces the default worker pay system with a billing model based on real time.
-
-Workers are charged on a fixed schedule regardless of game speed. Each active AI worker costs money every payment interval.
-
-HOURLY MODE
-A fixed rate per worker per hour. Charges scale with how many workers are active and how long they work.
-
-PER-HECTARE MODE
-Workers are charged based on area worked. The per-hectare rate scales with your Wage Level setting.
-
-WAGE SETTINGS
-Adjust Cost Mode, Wage Level, and toggle notifications in the Wage Settings tab. Use Reset to restore defaults.
-
-WORKER STATS
-The Worker Stats tab shows a live breakdown of costs per worker for the current billing interval.
-
-This mod is multiplayer compatible. Settings are saved per save game.</ru>
-            <da>Realistic Worker Costs erstatter standardlønssystemet for medarbejdere med en faktureringsmodel baseret på realtid.
-
-Medarbejdere opkræves efter en fast tidsplan uanset spillets hastighed. Hver aktiv AI-medarbejder koster penge ved hvert betalingsinterval.
-
-TIMEBASERET TILSTAND
-En fast sats pr. medarbejder pr. time. Omkostningerne skalerer efter, hvor mange medarbejdere der er aktive, og hvor længe de arbejder.
-
-PR. HEKTAR-TILSTAND
-Medarbejdere opkræves baseret på det bearbejdede areal. Satsen pr. hektar skalerer med din indstilling for lønniveau.
-
-LØNINDSTILLINGER
-Juster omkostningstilstand, lønniveau, og slå notifikationer til eller fra i fanen Lønindstillinger. Brug Nulstil for at gendanne standardindstillingerne.
-
-MEDARBEJDERSTATISTIK
-Fanen Medarbejderstatistik viser en live oversigt over omkostninger pr. medarbejder for det aktuelle betalingsinterval.
-
-Denne mod er kompatibel med multiplayer. Indstillinger gemmes pr. savegame.</da>
         </text>
 
         <!-- WCMenuPage landing -->
@@ -1531,7 +1287,6 @@ Denne mod er kompatibel med multiplayer. Indstillinger gemmes pr. savegame.</da>
         <text name="wc_help_body">
             <en>PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1545,7 +1300,6 @@ Use Reset to restore all settings to their defaults.</en>
         
             <de>[EN] PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1558,7 +1312,6 @@ Settled once per in-game day at midnight, based on the in-game time worked.
 Use Reset to restore all settings to their defaults.</de>
             <fr>[EN] PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1571,7 +1324,6 @@ Settled once per in-game day at midnight, based on the in-game time worked.
 Use Reset to restore all settings to their defaults.</fr>
             <pl>[EN] PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1584,7 +1336,6 @@ Settled once per in-game day at midnight, based on the in-game time worked.
 Use Reset to restore all settings to their defaults.</pl>
             <es>[EN] PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1597,7 +1348,6 @@ Settled once per in-game day at midnight, based on the in-game time worked.
 Use Reset to restore all settings to their defaults.</es>
             <it>[EN] PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1610,7 +1360,6 @@ Settled once per in-game day at midnight, based on the in-game time worked.
 Use Reset to restore all settings to their defaults.</it>
             <cz>[EN] PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1623,7 +1372,6 @@ Settled once per in-game day at midnight, based on the in-game time worked.
 Use Reset to restore all settings to their defaults.</cz>
             <br>[EN] PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1636,7 +1384,6 @@ Settled once per in-game day at midnight, based on the in-game time worked.
 Use Reset to restore all settings to their defaults.</br>
             <uk>[EN] PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1649,7 +1396,6 @@ Settled once per in-game day at midnight, based on the in-game time worked.
 Use Reset to restore all settings to their defaults.</uk>
             <ru>[EN] PAYMENT STRATEGY
 Hourly - pay a fixed rate per worker per hour worked.
-Per Hectare - pay based on area worked.
 
 COMPENSATION TIER
 Low    = $15 per worker per hour
@@ -1662,7 +1408,6 @@ Settled once per in-game day at midnight, based on the in-game time worked.
 Use Reset to restore all settings to their defaults.</ru>
             <da>BETALINGSSTRATEGI
 Timebaseret - betal en fast sats pr. medarbejder pr. arbejdstime.
-Pr. hektar - betal baseret på det bearbejdede areal.
 
 KOMPENSATIONSNIVEAU
 Lav = $15 pr. medarbejder pr. time
@@ -1671,141 +1416,6 @@ Høj = $40 pr. medarbejder pr. time
 
 BETALINGER
 Afregnes en gang pr. spildag ved midnat, baseret på den arbejdede tid i spillet.
-
-Brug Nulstil for at gendanne alle indstillinger til standardværdierne.</da>
-        </text>
-        <text name="wc_help_body_ha">
-            <en>PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</en>
-
-            <de>[EN] PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</de>
-            <fr>[EN] PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</fr>
-            <pl>[EN] PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</pl>
-            <es>[EN] PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</es>
-            <it>[EN] PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</it>
-            <cz>[EN] PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</cz>
-            <br>[EN] PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</br>
-            <uk>[EN] PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</uk>
-            <ru>[EN] PAYMENT STRATEGY
-Per Hectare - workers are billed per hectare of field worked since the last settlement.
-
-COMPENSATION TIER (per hectare)
-Low    = $15 per hectare worked
-Medium = $25 per hectare worked
-High   = $40 per hectare worked
-
-PAYMENTS
-Settled once per in-game day at midnight, based on area worked. Workers not currently active have no charge for that day.
-
-Use Reset to restore all settings to their defaults.</ru>
-            <da>BETALINGSSTRATEGI
-Pr. hektar - medarbejdere opkræves pr. hektar bearbejdet mark siden sidste afregning.
-
-KOMPENSATIONSNIVEAU (pr. hektar)
-Lav = $15 pr. hektar bearbejdet
-Mellem = $25 pr. hektar bearbejdet
-Høj = $40 pr. hektar bearbejdet
-
-BETALINGER
-Afregnes en gang pr. spildag ved midnat, baseret på det bearbejdede areal. Medarbejdere, der ikke er aktive, opkræves ikke for den pågældende dag.
 
 Brug Nulstil for at gendanne alle indstillinger til standardværdierne.</da>
         </text>

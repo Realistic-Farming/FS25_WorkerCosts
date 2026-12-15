@@ -126,3 +126,10 @@
 - [~] Multiplayer with a second player (owed): a listen host, a client of farm 2 with a helper, daily and monthly mode.
 - [ ] A client of another farm sees the host farm's synced figures (Month, estimate), as before; its farm's money falls with no notice to its players, as on a dedicated server.
 - [ ] On a listen host the job tracker binds roster workers only for the host's farm, so another farm's helper bills with no roster level or fatigue (a dedicated server binds every farm's helpers).
+
+## 2026-12-13: the roster wage line names the skill cut and the fatigue surcharge
+
+- [x] `src/gui/WCRosterPanel.lua` `drawDetailPane`: the wage line splits `effRate - baseRate` into a skill part (`baseRate x LEVEL_WAGE_FACTOR[level] - baseRate`) and a fatigue part (`effRate` minus that levelled rate), from the snapshot fields a client also has. Each rate is cut to whole money as `formatMoney` prints it, with a tenth of a cent of tolerance for the float32 copies a client gets, so the parts add up to the rates shown.
+- [x] Bar `WC-wage-surcharge_label_entry_test.lua`; battery `tools/test/mutate_wc_wage_surcharge_label.py`, 14 of 14.
+- [~] In game: open the roster, select a tired Novice and a rested Experienced worker, read the wage line (not run).
+- [ ] `WorkerSystem:calculateLaborCost` multiplies by `0.8 + skill x 0.4` from `worker.job:getSkillLevel()`. No `getSkillLevel` exists in the FS25 game scripts, so that factor never applies. Its own item.

@@ -112,3 +112,9 @@
 - [x] What the host sees stays the host's farm: the worker list, the Month figure, the HUD notices and the salary dialog. In monthly mode another farm's part is paid when the bill is made (its players see no dialog), and the 20% after a Decline goes only to the farm that declined. A listen host does not bill a job under the id of a farm that does not exist.
 - [x] Tests: `WC-T1-listen_server_farms_test.lua` (84 rows; 33 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_t1_listen_server_farms.py`, 28 of 28 killed; full suite 487 rows pass.
 - [~] Not proved: a real multiplayer session with a second player (one machine only). The in-game test forces a listen-host-like state in single player.
+
+## 2026-12-13: the roster wage line names the skill cut and the fatigue surcharge
+
+- [x] The worker file in the roster showed "Wage $25 -> $32 /h (+$7 skill)" for a tired Novice. Skill (the worker level) only lowers the rate; the extra was the fatigue surcharge. A rested Experienced worker below the base rate got no reason at all. The line now shows both parts with their sign, for example "(skill -$2, fatigue +$7)". The rates shown and the money charged do not change.
+- [x] Tests: `WC-wage-surcharge_label_entry_test.lua` (18 rows; 13 fail with the `development` panel); mutation battery `tools/test/mutate_wc_wage_surcharge_label.py`, 14 of 14 killed; full suite 562 rows pass.
+- [~] Not proved: in game (the line is panel text; the in-game harness cannot judge a drawn panel), multiplayer.

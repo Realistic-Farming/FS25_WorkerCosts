@@ -521,13 +521,32 @@ function WCRosterPanel:drawDetailPane(snap)
     self:drawText(dx, y, TS_INFO, string.format("Lifetime   %.0f h   -   %d jobs",
         hours, d.totalJobs or 0), C.text, RenderText.ALIGN_LEFT)
 
-    -- Wage line: base -> effective, with the skill delta called out.
+    -- Wage line: base -> effective, with the two parts of the difference called out.
+    -- The snapshot builds effRate as base x level factor (a discount, the skill perk),
+    -- then x the fatigue surcharge below Master (WorkerManager:getServerSnapshot). So
+    -- the skill part is base x factor - base (zero or less), and the fatigue part is
+    -- whatever effRate adds on top of that, read from effRate so the Master immunity
+    -- rule stays in one place. Each rate is cut to whole money first, as formatMoney
+    -- prints it at 0 decimals (and as the other Worker Costs screens show the rate),
+    -- so the parts add up to the two rates shown. The cut allows a tenth of a cent: a
+    -- client gets the rates as float32 (WCNetworkEvents), and a levelled rate on a whole
+    -- amount (22.222222 x 0.9) can arrive just under it on one side and not the other.
     y = y - 0.026
-    local base, eff = d.baseRate or 0, d.effRate or (d.baseRate or 0)
+    local function whole(v) return v < 0 and math.ceil(v - 0.001) or math.floor(v + 0.001) end
+    local function signed(v) return (v < 0 and "-" or "+") .. fmt(math.abs(v)) end
+    local base = whole(d.baseRate or 0)
     local unit = "/h"   -- WC-T2: Hourly is the only cost mode
+    local parts = {}
+    local eff = base
+    if d.effRate ~= nil then
+        eff = whole(d.effRate)
+        local leveled = whole((d.baseRate or 0) * (WorkerSystem.LEVEL_WAGE_FACTOR[d.level or 1] or 1.0))
+        if leveled ~= base then parts[#parts + 1] = "skill " .. signed(leveled - base) end
+        if eff ~= leveled then parts[#parts + 1] = "fatigue " .. signed(eff - leveled) end
+    end
     local wageStr = string.format("Wage   %s -> %s %s", fmt(base), fmt(eff), unit)
-    if (eff - base) >= 0.5 then
-        wageStr = wageStr .. string.format("  (+%s skill)", fmt(eff - base))
+    if #parts > 0 then
+        wageStr = wageStr .. "  (" .. table.concat(parts, ", ") .. ")"
     end
     self:drawText(dx, y, TS_INFO, wageStr, C.text, RenderText.ALIGN_LEFT)
 

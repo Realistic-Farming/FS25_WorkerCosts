@@ -39,6 +39,7 @@ local function world(list)
     charges = {}
     jobs = list
     g_currentMission = {
+        time = 0,
         environment = env,
         isMissionStarted = true,
         missionInfo = { savegameDirectory = "/save/slot1" },

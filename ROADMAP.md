@@ -87,6 +87,12 @@
 - [x] Tests: `WC-T9-save_unsettled_wages_test.lua` (22 rows); mutation battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11 killed (M1 is the code before this change); full suite 382 rows pass.
 - [~] Not proved: multiplayer and a dedicated server.
 
+## 2026-12-10: helpers bill the operating hour (the clock only)
+
+- [x] A helper job is billed for each real hour that it runs (the operating hour), no longer 0.5 hours for each game day. The bill is still made at midnight on the game calendar. Before, the same job cost more at every higher time scale although the vehicle works the same real time. Decided for AI helper usage only (Realistic-Farming/FS25_TimeGuard#11, Worker Costs #165); what a player or a farm earns or pays per game hour stays on the game calendar.
+- [x] Tests: `WC-165-operating_hour_test.lua` (19 rows; 16 fail with the `development` `WorkerSystem.lua`); five rows of `RSF-F282-backwards_clock_test.lua` changed (a clock set by the console is no work); mutation battery `tools/test/mutate_wc165_operating_hour.py`, 15 of 15 killed.
+- [ ] Not decided and not in this change: the wage level, overtime, AutoDrive billing and which jobs are free.
+
 ## 2026-12-10: NPC Favor's own jobs are not billed
 
 - [x] A neighbour's field work from NPC Favor runs as an AI job on a real farm (it borrows the farm so that the job can own the field) and sets its own price getter on the job to 0. That only stopped the game's own fee. Worker Costs bills by the job's farm, so the borrowed farm paid wages for the neighbour's work. Such a job is not billed now. A job class priced at 0 for another reason (Courseplay at a 0% wage) is still billed.

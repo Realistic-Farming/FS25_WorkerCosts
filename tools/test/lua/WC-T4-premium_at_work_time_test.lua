@@ -51,6 +51,7 @@ local function world(opts)
     vehicle = { getFullName = function() return "Tractor" end }
     job = { isRunning = true, startedFarmId = 1, vehicleParameter = { getVehicle = function() return vehicle end } }
     g_currentMission = {
+        time = 0,
         environment = env,
         isMissionStarted = true,
         getIsServer = function() return true end,

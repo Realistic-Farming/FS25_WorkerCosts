@@ -57,6 +57,7 @@ local function world(machine)
     jobs = { newJob(1, "Hank"), newJob(2, "Fay") }
     localFarm = ({ listen = 1, spectator = 0, single = 1 })[machine]
     g_currentMission = {
+        time = 0,
         environment = env,
         getIsServer = function() return true end,
         getFarmId = function() return localFarm end,

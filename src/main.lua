@@ -45,6 +45,7 @@ source(modDirectory .. "src/integrations/WorkerMasterHUDBridge.lua")    -- bedro
 source(modDirectory .. "src/integrations/WorkerNetworkSyncBridge.lua")  -- bedrock: optional NetworkSync v2 MP bridge (references WCCommand/WCNetworkEvents only at runtime)
 source(modDirectory .. "src/WorkerRoster.lua")
 source(modDirectory .. "src/WorkerSystem.lua")
+source(modDirectory .. "src/WorkerWageDebt.lua")  -- WC-166: unpaid wages become a debt that blocks new helpers
 source(modDirectory .. "src/WorkerWagePremiums.lua")  -- WC-T4: night and rain premiums of the hours worked
 
 source(modDirectory .. "src/WorkerUnsettledWages.lua")  -- WC-T9: the day's unsettled wages across save and load

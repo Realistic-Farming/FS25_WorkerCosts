@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """a listen server bills every farm's helpers: does the bar catch the wrong fixes?
 
-28 mutants, each a plausible wrong version, and each must send WC-T1-listen_server_farms_test.lua RED:
+30 mutants, each a plausible wrong version, and each must send WC-T1-listen_server_farms_test.lua RED:
 
   M1  billing keeps the local-farm filter (the old code)           farm 2 is never billed
   M2  update accrues with the screen list                          farm 2 accrues no hours
@@ -24,7 +24,7 @@
   M18  an older save's flag also hits parts paid without a dialog  farm 2 pays the host's old 20%
   M19  the mode-switch notice gives every farm's money             the host sees farm 2's money
   M20  a fully paid bill is kept                                   a resolved bill stays in the book
-  M21  single player ignores the decline                           the 20% is lost in single player
+  M21  single player cannot owe (a Decline is not a debt there)   single player goes back to the next-bill 20%
   M22  a listen host bills a farm that does not exist              money aimed at an NPC mod's farm id
   M23  the Decline records the host's current farm                 a farm change before Decline moves the 20%
   M24  the declining farm is not cleared by the bill               a stale farm is saved for later months
@@ -32,9 +32,11 @@
   M26  the Month figure counts every farm's unpaid parts           the host's Month includes another farm's part
   M27  a client counts as a billing server                         a client would bill every farm
   M28  a farm merge leaves the declining farm behind               the 20% points at a farm that is gone
+  M29  a listen host cannot owe (its Decline is not a debt)       the host's Decline goes back to the next-bill 20%
+  M30  a debt Decline also sets the next-bill 20% flag             the host pays the late charge twice
 
 M1 is the behaviour before the fix (the billing list keeps the local-farm filter). M2 to
-M28 each remove or bend one part of the fix.
+M30 each remove or bend one part of the fix.
 
 Selection: run-tests.mjs (the whole suite). A stale .bak next to a source means an earlier run was
 killed mid-mutant; the script refuses to start until it is restored by hand.
@@ -66,6 +68,7 @@ BAR_RE = re.compile(re.escape(BAR) + r"([^\n(]*)\((\d+) passed, (\d+) failed")
 FILES = {
     "WS": os.path.join(ROOT, *['src', 'WorkerSystem.lua']),
     "LH": os.path.join(ROOT, *['src', 'WorkerListenHost.lua']),
+    "WD": os.path.join(ROOT, *['src', 'WorkerWageDebt.lua']),
 }
 
 # (id, what it does, file key, [(needle, replacement, exact count), ...])
@@ -110,8 +113,8 @@ MUTATIONS = [
      [('        if self.settings.showNotifications and shown > 0 then\n            local money = g_i18n and g_i18n:formatMoney(shown, 0, true, true) or tostring(shown)\n', '        if self.settings.showNotifications then\n            local money = g_i18n and g_i18n:formatMoney(paidTotal, 0, true, true) or tostring(paidTotal)\n', 1)]),
     ('M20', 'a fully paid bill is kept', 'LH',
      [('    if self:_billFullyResolved(bill) then\n        self.salaryBills[bill.id] = nil\n    end\n    return not left\n', '    return not left\n', 1)]),
-    ('M21', 'single player ignores the decline', 'LH',
-     [('    if not self:_billsEveryFarm() then\n        return true\n    end\n    if self.declinedFarmId', '    if not self:_billsEveryFarm() then\n        return false\n    end\n    if self.declinedFarmId', 1)]),
+    ('M21', 'single player cannot owe (a Decline is not a debt there)', 'WD',
+     [('    return farmId ~= nil and farmId == self:_debtFarmId()\nend', '    return farmId ~= nil and farmId == self:_debtFarmId() and self:_billsEveryFarm()\nend', 1)]),
     ('M22', 'a listen host bills a farm that does not exist', 'WS',
      [('            elseif forBilling and not self:_listenHostBillsFarm(jobFarmId) then\n', '            elseif false then\n', 1)]),
     ('M23', "the Decline records the host's current farm", 'WS',
@@ -126,6 +129,10 @@ MUTATIONS = [
      [('        and mission.getIsServer ~= nil and mission:getIsServer() == true\n', '', 1)]),
     ('M28', 'a farm merge leaves the declining farm behind', 'WS',
      [('    if declinedTarget ~= nil and self:_isRealFarmId(declinedTarget) then\n', '    if false then\n', 1)]),
+    ('M29', 'a listen host cannot owe (its Decline is not a debt)', 'WD',
+     [('    return farmId ~= nil and farmId == self:_debtFarmId()\nend', '    return farmId ~= nil and farmId == self:_debtFarmId() and not self:_isListenHost()\nend', 1)]),
+    ('M30', 'a debt Decline also sets the next-bill 20% flag', 'WS',
+     [('    if returned then\n        self.declinedLastMonth = true\n', '    if returned or debtAdded > 0 then\n        self.declinedLastMonth = true\n', 1)]),
 ]
 
 

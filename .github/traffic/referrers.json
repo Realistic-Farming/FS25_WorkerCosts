@@ -6535,5 +6535,42 @@
       "count": 1,
       "uniques": 1
     }
+  ],
+  "2026-12-16": [
+    {
+      "referrer": "github.com",
+      "count": 14,
+      "uniques": 10
+    },
+    {
+      "referrer": "Google",
+      "count": 9,
+      "uniques": 7
+    },
+    {
+      "referrer": "realisticfarming.com",
+      "count": 3,
+      "uniques": 3
+    },
+    {
+      "referrer": "Yahoo",
+      "count": 2,
+      "uniques": 1
+    },
+    {
+      "referrer": "DuckDuckGo",
+      "count": 1,
+      "uniques": 1
+    },
+    {
+      "referrer": "qwant.com",
+      "count": 1,
+      "uniques": 1
+    },
+    {
+      "referrer": "search.brave.com",
+      "count": 1,
+      "uniques": 1
+    }
   ]
 }

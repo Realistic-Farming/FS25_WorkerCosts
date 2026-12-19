@@ -123,7 +123,7 @@ do
     local sys = system()
     sys:update(16)
     T.eq("E1 getActiveWorkers lists the player's helper only", #sys:getActiveWorkers(), 1)
-    T.eq("E2 the estimate prices one helper", sys:getEstimatedIntervalCost(0), math.floor(sys:calculateLaborCost(sys:getActiveWorkers()[1], WorkerSystem.BILLED_HOURS_PER_DAY, 0, nil, 0)))
+    T.eq("E2 the estimate prices one helper", sys:getEstimatedIntervalCost(0), math.floor(sys:calculateLaborCost(sys:getActiveWorkers()[1], WorkerSystem.BILLED_HOURS_PER_DAY, 0, nil)))
     world({ npcJob(1) })
     local sys2 = system()
     sys2:update(16)

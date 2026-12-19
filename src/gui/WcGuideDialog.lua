@@ -69,7 +69,9 @@ WcGuideDialog.PAGE1 = {
 WcGuideDialog.PAGE2 = {
     { t="H", v="HOW HELPERS ARE PAID" },
     { t="B", v="Helpers cost a set rate for every hour a" },
-    { t="B", v="helper stays active." },
+    { t="B", v="helper stays active. An AutoDrive driver" },
+    { t="B", v="counts as a helper and bills the farm that" },
+    { t="B", v="owns its vehicle." },
     { t="S", v=" " },
     { t="B", v="The Wage Level sets the rate." },
     { t="B", v="Low is 15, Medium is 25 and High is 40 an" },

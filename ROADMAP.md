@@ -118,3 +118,9 @@
 - [x] The worker file in the roster showed "Wage $25 -> $32 /h (+$7 skill)" for a tired Novice. Skill (the worker level) only lowers the rate; the extra was the fatigue surcharge. A rested Experienced worker below the base rate got no reason at all. The line now shows both parts with their sign, for example "(skill -$2, fatigue +$7)". The rates shown and the money charged do not change.
 - [x] Tests: `WC-wage-surcharge_label_entry_test.lua` (18 rows; 13 fail with the `development` panel); mutation battery `tools/test/mutate_wc_wage_surcharge_label.py`, 14 of 14 killed; full suite 562 rows pass.
 - [~] Not proved: in game (the line is panel text; the in-game harness cannot judge a drawn panel), multiplayer.
+
+## 2026-12-19: AutoDrive drivers bill the farm that owns the vehicle (R-155, decided on #165)
+
+- [x] An AutoDrive driver was free: AutoDrive's own fee (the game's helper money type, to the vehicle's owner farm) is dropped by the Worker Costs hook, and only AI jobs were listed as helpers. Now a vehicle whose AutoDrive state is active, with no running AI job on it, bills the base rate for each real hour, to the farm that owns the vehicle. The night and rain premiums and the ProStaffCoOp factor apply as for any helper; there is no roster worker, so no level discount or fatigue surcharge. Hourly is the only cost mode left, so the "hourly mode only" rule needs no gate.
+- [x] Tests: `WC-AD-autodrive_billing_test.lua` (37 rows; 23 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_ad_autodrive_billing.py`, 18 of 18 killed; full suite 618 rows pass.
+- [~] Not proved: a real multiplayer session with a second farm; AutoDrive versions other than the one installed on the test machine.

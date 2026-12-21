@@ -133,3 +133,10 @@
 - [x] Bar `WC-wage-surcharge_label_entry_test.lua`; battery `tools/test/mutate_wc_wage_surcharge_label.py`, 14 of 14.
 - [~] In game: open the roster, select a tired Novice and a rested Experienced worker, read the wage line (not run).
 - [ ] `WorkerSystem:calculateLaborCost` multiplies by `0.8 + skill x 0.4` from `worker.job:getSkillLevel()`. No `getSkillLevel` exists in the FS25 game scripts, so that factor never applies. Its own item.
+
+## 2026-12-19: overtime is removed (R-155, decided on #165)
+
+- [x] `src/WorkerSystem.lua`: `OVERTIME_HOURS`, `OVERTIME_MULT`, `workerDailyHours` and the `dailyHours` argument of `calculateLaborCost` are removed (the work-time factor is now the fifth argument). `consumeInGameMs` is still called each frame: its rewind guard and log line belong to RSF-F282, and nothing bills from its result.
+- [x] `src/WorkerUnsettledWages.lua`: the save no longer writes `#dailyHours`; the load does not read it.
+- [x] `src/gui/WcGuideDialog.lua`: the guide no longer lists overtime under "What makes a bill bigger".
+- [x] Bar `WC-155-no_overtime_test.lua`; battery `tools/test/mutate_wc155_no_overtime.py`, 12 of 12.

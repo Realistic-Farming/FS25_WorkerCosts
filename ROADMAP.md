@@ -96,7 +96,7 @@
 ## 2026-12-10: NPC Favor's own jobs are not billed
 
 - [x] A neighbour's field work from NPC Favor runs as an AI job on a real farm (it borrows the farm so that the job can own the field) and sets its own price getter on the job to 0. That only stopped the game's own fee. Worker Costs bills by the job's farm, so the borrowed farm paid wages for the neighbour's work. Such a job is not billed now. A job class priced at 0 for another reason (Courseplay at a 0% wage) is still billed.
-- [x] Tests: `WC-NPC-own_jobs_not_billed_test.lua` (15 rows; 8 fail with the `development` `WorkerSystem.lua`, and the rest stops on a Lua error); mutation battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13 killed.
+- [x] Tests: `WC-NPC-own_jobs_not_billed_test.lua` (15 rows; 9 fail with the `development` `WorkerSystem.lua`, and the rest stops on a Lua error); mutation battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13 killed.
 
 ## 2026-12-07: the Per Hectare cost mode is removed (#167)
 
@@ -118,3 +118,8 @@
 - [x] The worker file in the roster showed "Wage $25 -> $32 /h (+$7 skill)" for a tired Novice. Skill (the worker level) only lowers the rate; the extra was the fatigue surcharge. A rested Experienced worker below the base rate got no reason at all. The line now shows both parts with their sign, for example "(skill -$2, fatigue +$7)". The rates shown and the money charged do not change.
 - [x] Tests: `WC-wage-surcharge_label_entry_test.lua` (18 rows; 13 fail with the `development` panel); mutation battery `tools/test/mutate_wc_wage_surcharge_label.py`, 14 of 14 killed; full suite 562 rows pass.
 - [~] Not proved: in game (the line is panel text; the in-game harness cannot judge a drawn panel), multiplayer.
+
+## 2026-12-19: overtime is removed (R-155, decided on #165)
+
+- [x] The pay pipeline had a daily overtime step: the part of a helper's day above 8 counted hours billed at x1.5. The counter ran on the game clock (half an hour per game day), so it passed 8 only when the clock jumped 16 or more days inside one frame (a console set, a mod, a far sleep skip). Then every operating hour of that settlement paid up to 50 percent more. The step, its two constants and the counter are gone. The level discount, the fatigue surcharge, the night and rain premiums and the ProStaffCoOp factor are unchanged. A save of the older build with an overtime counter in `workerUnsettledWages.xml` still loads; the counter is not read, and a new save does not write one.
+- [x] Tests: `WC-155-no_overtime_test.lua` (15 rows; 9 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc155_no_overtime.py`, 12 of 12 killed; full suite 597 rows pass.

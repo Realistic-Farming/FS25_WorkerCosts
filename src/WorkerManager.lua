@@ -517,7 +517,7 @@ function WorkerManager:getServerSnapshot()
             -- Indicative per-worker rate: base * level-efficiency, then fatigue
             -- surcharge (Master and above are immune; a Legendary worker is never
             -- treated worse than a Master, matching the authoritative charge in
-            -- WorkerSystem:calculateLaborCost). Situational night/weather/overtime
+            -- WorkerSystem:calculateLaborCost). Situational night/weather
             -- multipliers are deliberately excluded, this is the steady-state rate.
             local fatigue     = w.fatigue or 0
             local levelFactor = WorkerSystem.LEVEL_WAGE_FACTOR[level] or 1.0

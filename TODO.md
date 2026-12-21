@@ -166,3 +166,10 @@
 - [x] Bar `WC-roster_actions_permission_test.lua`; battery `tools/test/mutate_wc_roster_actions_permission.py`, 14 of 14.
 - [~] In game and multiplayer not tested.
 - [ ] Farm Tablet's Personnel app (another repo) should hide assign, unassign and the pool refresh with `mgr:localPlayerMayHire()`.
+
+## 2026-12-21: the console roster commands go through the command channel
+
+- [x] `src/settings/WorkerSettingsGUI.lua`: `consoleCommandAssign`, `consoleCommandUnassign` and `consoleCommandFire` read the worker from the roster snapshot and call the manager's command API; a client without the hire right is told at the console.
+- [x] Bar `tools/test/lua/WC-console_roster_commands_test.lua` (48 rows), battery `tools/test/mutate_wc_console_roster_commands.py` (12 of 12).
+- [~] In game and multiplayer not tested.
+- [ ] `WorkerCostsHire` looks up the recruit pool on this machine's own roster object, not the host's pool. Not part of this change.

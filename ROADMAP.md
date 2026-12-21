@@ -147,3 +147,11 @@
 - [x] Tests: `WC-roster_actions_permission_test.lua` (81 rows, both routes end to end through the real transports; 35 rows fail with the `development` sources); mutation battery `tools/test/mutate_wc_roster_actions_permission.py`, 14 of 14 killed. The ten benches that load a changed file pass (369 rows); the whole suite was not rerun.
 - [~] Not proved: in game, a real multiplayer session with a member who lacks the right.
 - [ ] The Farm Tablet Personnel app is in its own repo and still offers assign, unassign and the pool refresh to every member (`PersonnelApp.lua:177`, `:193` and `:247`); it can ask `mgr:localPlayerMayHire()`.
+
+## 2026-12-21: the console roster commands go through the command channel
+
+- [x] `WorkerCostsAssign`, `WorkerCostsUnassign` and `WorkerCostsFire` looked the worker up in this machine's own roster and changed it directly (a fire also charged the severance), without the command channel the roster panel, the Esc page and the Personnel app use. They never asked for a farm or the farm's hire right, and on a client, whose own roster is empty, they only ever answered "No worker with id=N". They now read the worker from the roster snapshot (the live roster on the host or in single player, the host's mirror on a client) and send the change through `assignWorker`, `unassignWorker` and `fireWorker`.
+- [x] On the host or in single player the change applies at once, with the same answers as before. On a client a player without the farm's hire right is told so at the console and nothing is sent, a request that does go says it was sent and not that it worked, and the server checks the right again on both routes.
+- [x] Tests: `WC-console_roster_commands_test.lua` (48 rows, from the console through both real transports to the server's roster; 24 fail with the `development` sources); mutation battery `tools/test/mutate_wc_console_roster_commands.py`, 12 of 12 killed. The benches that load or sit beside the changed file pass (305 rows); the whole suite was not rerun.
+- [~] Not proved: in game, a real multiplayer session.
+- [ ] `WorkerCostsHire` already used the command API, but it reads the recruit pool from this machine's own roster object, which on a client is not the host's pool, so a name lookup there does not match the host's candidates. Not part of this change.

@@ -141,6 +141,39 @@
 - [x] `src/gui/WcGuideDialog.lua`: the guide no longer lists overtime under "What makes a bill bigger".
 - [x] Bar `WC-155-no_overtime_test.lua`; battery `tools/test/mutate_wc155_no_overtime.py`, 12 of 12.
 
+## 2026-12-21: the monthly salary test command is removed; the wage book saves are guarded (#172)
+
+- [x] `src/settings/WorkerSettingsGUI.lua`: `WorkerCostsTestMonthlySalary` and its handler are removed.
+- [x] `src/WorkerManager.lua` `saveWageBooks`: each wage book is saved inside its own pcall; a failure logs one error that names the book and carries the cause.
+- [x] Bar `WC-172-wage_book_save_guard_test.lua`; battery `tools/test/mutate_wc172_wage_book_save_guard.py`, 11 of 11.
+- [~] In game not tested.
+- [ ] `saveWorkerData` (the roster save) runs in the same hook with no pcall. Not part of this change.
+
+## 2026-12-21: hire and fire check the farm's hire right (#173)
+
+- [x] `src/WorkerManager.lua`: `senderMayHire(connection, farmId)` (server, fails closed), `connectionOfUser(userId)` and `localPlayerMayHire()` (client).
+- [x] `src/WCNetworkEvents.lua` and `src/integrations/WorkerNetworkSyncBridge.lua`: the right is asked after the farm check, on both routes.
+- [x] `src/gui/WcRfPdaGuest.lua`: Hire and Fire are hidden from a player without the right, and their clicks do nothing.
+- [x] Bar `WC-173-hire_fire_permission_test.lua`; fixture `engine_permission_model.lua`; battery `tools/test/mutate_wc173_hire_fire_permission.py`, 22 of 22.
+- [~] In game and multiplayer not tested.
+- [ ] Farm Tablet's Personnel app (another repo) should hide Hire and Fire with `mgr:localPlayerMayHire()`.
+- [ ] Assign, unassign, Trusted and the pool refresh check no farm and no right. Not part of this change.
+
+## 2026-12-21: assign, unassign, Trusted and the pool refresh check the farm's hire right
+
+- [x] `src/WorkerManager.lua`: `commandNeedsHireRight(action)` and `commandRefusalLabel(action)`.
+- [x] `src/WCNetworkEvents.lua` and `src/integrations/WorkerNetworkSyncBridge.lua`: the sender's farm and the hire right are asked for all six roster commands, on both routes.
+- [x] Bar `WC-roster_actions_permission_test.lua`; battery `tools/test/mutate_wc_roster_actions_permission.py`, 14 of 14.
+- [~] In game and multiplayer not tested.
+- [ ] Farm Tablet's Personnel app (another repo) should hide assign, unassign and the pool refresh with `mgr:localPlayerMayHire()`.
+
+## 2026-12-21: the console roster commands go through the command channel
+
+- [x] `src/settings/WorkerSettingsGUI.lua`: `consoleCommandAssign`, `consoleCommandUnassign` and `consoleCommandFire` read the worker from the roster snapshot and call the manager's command API; a client without the hire right is told at the console.
+- [x] Bar `tools/test/lua/WC-console_roster_commands_test.lua` (48 rows), battery `tools/test/mutate_wc_console_roster_commands.py` (12 of 12).
+- [~] In game and multiplayer not tested.
+- [ ] `WorkerCostsHire` looks up the recruit pool on this machine's own roster object, not the host's pool. Not part of this change.
+
 ## 2026-12-19: AutoDrive drivers bill the farm that owns the vehicle (R-155, decided on #165)
 
 - [x] `src/WorkerSystem.lua`: `getActiveWorkers` calls the new `_addAutoDriveWorkers`, which lists each vehicle whose `vehicle.ad.stateModule:isActive()` is true, that is the vehicle the state module names (a trailed harvester shares the tractor's state), and that has no running AI job (billed or not). The farm is `vehicle:getOwnerFarmId()` under the AI-job farm rules (no farm, spectator and invalid farms skipped; another farm's driver skipped on a machine with a farm, except when billing on a multiplayer server; a listen host bills a farm only when it exists).

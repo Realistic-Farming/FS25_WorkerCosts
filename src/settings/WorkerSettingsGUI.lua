@@ -32,7 +32,6 @@ function WorkerSettingsGUI:registerConsoleCommands()
     addConsoleCommand("WorkerCostsDebug", "Enable/disable debug mode (true/false)", "consoleCommandSetDebug", self)
 
     addConsoleCommand("WorkerCostsMonthlySalary", "Enable/disable monthly salary dialog (true/false)", "consoleCommandSetMonthlySalary", self)
-    addConsoleCommand("WorkerCostsTestMonthlySalary", "Trigger monthly salary dialog right now (for testing)", "consoleCommandTestMonthlySalary", self)
     
     addConsoleCommand("WorkerCostsShowSettings", "Show current settings", "consoleCommandShowSettings", self)
     addConsoleCommand("WorkerCostsShowRoster", "Show the Pro-Staff worker roster (id, name, level, hours, jobs, XP)", "consoleCommandShowRoster", self)
@@ -357,6 +356,25 @@ function WorkerSettingsGUI:consoleCommandHire(name)
     return string.format("Hire request sent for '%s' (slot %d)", name, slot)
 end
 
+-- The roster commands below change nothing by themselves: they read the worker from the roster snapshot (the
+-- live roster on the server or the host, the host's mirror on a client) and send the change through the
+-- manager's command API, the same door the roster panel and the Personnel app use. So on a client the server
+-- asks for the sender's farm and the farm's hire right, and on the host or in single player the change applies
+-- at once.
+local NO_HIRE_RIGHT = "You do not hold the farm's right to hire helpers"
+
+local function snapshotWorker(mgr, uuid)
+    local snap = (type(mgr.getRosterSnapshot) == "function") and mgr:getRosterSnapshot() or nil
+    for _, w in ipairs((snap and snap.workers) or {}) do
+        if w.uuid == uuid then return w end
+    end
+    return nil
+end
+
+local function onServer()
+    return g_currentMission ~= nil and g_currentMission.getIsServer ~= nil and g_currentMission:getIsServer() == true
+end
+
 function WorkerSettingsGUI:consoleCommandFire(idStr)
     local mgr = g_WorkerManager
     if mgr == nil or mgr.workerRoster == nil then
@@ -366,19 +384,22 @@ function WorkerSettingsGUI:consoleCommandFire(idStr)
     if uuid == nil then
         return "Usage: WorkerCostsFire <id>   (see WorkerCostsShowRoster)"
     end
-    local w = mgr.workerRoster:getWorker(uuid)
+    local w = snapshotWorker(mgr, uuid)
     if w == nil then
         return string.format("No worker with id=%d", uuid)
     end
-    local severance = 0
-    if mgr.workerSystem then
-        severance = mgr.workerSystem:chargeSeverance(w.name, w.level)
+    if not WorkerManager.localPlayerMayHire() then
+        return NO_HIRE_RIGHT
     end
-    mgr.workerRoster:removeWorker(uuid)
-    mgr:saveWorkerData()
-    mgr:_broadcastRosterSync()
+    mgr:fireWorker(uuid)
+    local severance = w.severance or 0
     local money = g_i18n and g_i18n:formatMoney(severance, 0, true, true) or ("$" .. severance)
-    local msg = string.format("Fired '%s' (id=%d); severance %s", w.name, uuid, money)
+    local msg
+    if onServer() then
+        msg = string.format("Fired '%s' (id=%d); severance %s", w.name, uuid, money)
+    else
+        msg = string.format("Fire request sent for '%s' (id=%d); severance %s if the server accepts it", w.name, uuid, money)
+    end
     print(msg)
     return msg
 end
@@ -392,7 +413,7 @@ function WorkerSettingsGUI:consoleCommandAssign(idStr)
     if uuid == nil then
         return "Usage: WorkerCostsAssign <id>   (run while seated in the vehicle)"
     end
-    local w = mgr.workerRoster:getWorker(uuid)
+    local w = snapshotWorker(mgr, uuid)
     if w == nil then
         return string.format("No worker with id=%d", uuid)
     end
@@ -404,11 +425,17 @@ function WorkerSettingsGUI:consoleCommandAssign(idStr)
     if uniqueId == nil or uniqueId == "" then
         return "That vehicle has no stable id yet - save the game once, then assign"
     end
-    mgr.workerRoster:assignVehiclePersistent(uuid, uniqueId)
-    mgr:saveWorkerData()
-    mgr:_broadcastRosterSync()
+    if not WorkerManager.localPlayerMayHire() then
+        return NO_HIRE_RIGHT
+    end
+    mgr:assignWorker(uuid, uniqueId)
     local vname = (vehicle.getFullName and vehicle:getFullName()) or "the vehicle"
-    local msg = string.format("Pinned '%s' (id=%d) to %s", w.name, uuid, vname)
+    local msg
+    if onServer() then
+        msg = string.format("Pinned '%s' (id=%d) to %s", w.name, uuid, vname)
+    else
+        msg = string.format("Pin request sent for '%s' (id=%d) to %s", w.name, uuid, vname)
+    end
     print(msg)
     return msg
 end
@@ -422,12 +449,19 @@ function WorkerSettingsGUI:consoleCommandUnassign(idStr)
     if uuid == nil then
         return "Usage: WorkerCostsUnassign <id>"
     end
-    if not mgr.workerRoster:unassignPersistent(uuid) then
+    if snapshotWorker(mgr, uuid) == nil then
         return string.format("No worker with id=%d", uuid)
     end
-    mgr:saveWorkerData()
-    mgr:_broadcastRosterSync()
-    local msg = string.format("Unpinned worker id=%d", uuid)
+    if not WorkerManager.localPlayerMayHire() then
+        return NO_HIRE_RIGHT
+    end
+    mgr:unassignWorker(uuid)
+    local msg
+    if onServer() then
+        msg = string.format("Unpinned worker id=%d", uuid)
+    else
+        msg = string.format("Unpin request sent for worker id=%d", uuid)
+    end
     print(msg)
     return msg
 end
@@ -539,23 +573,6 @@ function WorkerSettingsGUI:consoleCommandSetMonthlySalary(valueStr)
         settings.monthlySalaryEnabled = value
         settings:save()
         return string.format("Monthly salary dialog %s", value and "ENABLED" or "DISABLED")
-    end
-    return "Error: Worker Costs Mod not initialized"
-end
-
-function WorkerSettingsGUI:consoleCommandTestMonthlySalary()
-    if g_WorkerManager and g_WorkerManager.workerSystem then
-        local ws = g_WorkerManager.workerSystem
-        -- Add a fake entry so the dialog has something to show
-        ws.monthlyCosts["test_a"] = { name = "Test Worker A", amount = (ws.monthlyCosts["test_a"] and ws.monthlyCosts["test_a"].amount or 0) + 1200 }
-        ws.monthlyCosts["test_b"] = { name = "Test Worker B", amount = (ws.monthlyCosts["test_b"] and ws.monthlyCosts["test_b"].amount or 0) + 850 }
-        -- Force trigger
-        local month = 1
-        if g_currentMission and g_currentMission.environment then
-            month = g_currentMission.environment.currentPeriod or 1
-        end
-        ws:triggerMonthlySalaryDialog(month)
-        return "Monthly salary dialog triggered (test mode)"
     end
     return "Error: Worker Costs Mod not initialized"
 end

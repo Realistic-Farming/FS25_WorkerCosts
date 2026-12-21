@@ -19,7 +19,7 @@
 -- The world is engine state (users, farms, a player record per connection, a money
 -- book); the roster is written by the real hire.
 --
---!load: tools/test/lua/networksync_fixture/engine_stubs.lua, tools/test/lua/networksync_fixture/Logger.lua, tools/test/lua/networksync_fixture/RealisticFarmingSyncEvent.lua, tools/test/lua/networksync_fixture/NetworkSync.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/integrations/WorkerNetworkSyncBridge.lua
+--!load: tools/test/lua/engine_permission_model.lua, tools/test/lua/networksync_fixture/engine_stubs.lua, tools/test/lua/networksync_fixture/Logger.lua, tools/test/lua/networksync_fixture/RealisticFarmingSyncEvent.lua, tools/test/lua/networksync_fixture/NetworkSync.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua, src/WorkerManager.lua, src/WCNetworkEvents.lua, src/integrations/WorkerNetworkSyncBridge.lua
 
 local WARN = {}
 Logging = { info = function() end, warning = function(fmt, ...) WARN[#WARN + 1] = string.format(fmt, ...) end, error = function() end }
@@ -49,18 +49,34 @@ end
 local function user(id, farmId)
     return { id = id, farmId = farmId,
         getId = function(self) return self.id end,
+        getConnection = function(self) return self.connection end,
         getIsMasterUser = function() return false end,
         getNickname = function(self) return "user" .. self.id end }
 end
 local USERS = { [1] = user(1, 1), [2] = user(2, 2), [3] = user(3, 0) }
-local function conn(u) return { user = u } end
+local function conn(u)
+    local c = { user = u, getIsLocal = function() return false end, getIsServer = function() return false end }
+    if u ~= nil then u.connection = c end
+    return c
+end
 local FROM_FARM1, FROM_FARM2, FROM_SPECTATOR, UNPLAYERED = conn(USERS[1]), conn(USERS[2]), conn(USERS[3]), conn(nil)
+-- The engine's user manager. Every user in this bar is a farm manager of its farm (the engine's default for a
+-- farm's members), so the hire right never stops a row here; it is WC-173's subject.
+local UM = {
+    getUserByConnection = function(_, c) return c and c.user or nil end,
+    getUserByUserId = function(_, id) return USERS[id] end,
+    getIsConnectionMasterUser = function(_, c) local u = c and c.user or nil return u ~= nil and u:getIsMasterUser() end,
+}
 
 local W = {}
 local function farmWorld()
     g_farmManager = {
         getFarmById = function(_, id) return { farmId = id, getBalance = function() return 1000000 end } end,
-        getFarmByUserId = function(_, userId) local u = USERS[userId] if u == nil then return nil end return { farmId = u.farmId } end,
+        getFarmByUserId = function(_, userId)
+            local u = USERS[userId]
+            if u == nil then return nil end
+            return { farmId = u.farmId, userIdToPlayer = { [userId] = { isFarmManager = true, permissions = {} } } }
+        end,
     }
 end
 local function mission(isServer, localFarm)
@@ -72,6 +88,8 @@ local function mission(isServer, localFarm)
         connectionsToPlayer = { [FROM_FARM1] = { farmId = 1 }, [FROM_FARM2] = { farmId = 2 }, [FROM_SPECTATOR] = { farmId = 0 } },
         addMoney = function(_, amount, farmId) W.charges[#W.charges + 1] = { amount = amount, farmId = farmId } end,
         getPlayerByConnection = function(self, c) return self.connectionsToPlayer[c] end,
+        userManager = UM,
+        getHasPlayerPermission = EnginePermissionModel.getHasPlayerPermission,
     }
     m.getFarmId = function(self, connection)   -- FSBaseMission.lua:1067-1085
         if self:getIsServer() then
@@ -110,7 +128,7 @@ local function serverWorld(withNS)
     if withNS then
         W.nsServer = NetworkSync.new()
         g_currentMission.networkSync = W.nsServer
-        g_currentMission.userManager = { getUserByConnection = function(_, c) return c and c.user or nil end }
+        g_currentMission.userManager = UM
         g_networkSync = W.nsServer
     else
         g_networkSync = nil

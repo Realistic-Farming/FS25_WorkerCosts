@@ -16,7 +16,7 @@
 --   B  a later save with nothing owed leaves nothing to restore
 --   C  dedicated server: the row bills its own farm, not the local farm
 --   D  monthly mode: the row goes to the monthly book, no money moves
---   E  the overtime counter survives the first frame after the load
+--   E  no overtime: an old save's counter is not read, a new save writes none
 --   F  no "Job Complete" notice for a restored row
 --   G  a save without a reload: billed once, rows in memory unchanged
 --   H  merged farm and missing farm
@@ -128,7 +128,7 @@ local function reload(opts, savedEnv)
     env.currentMonotonicDay = savedEnv.currentMonotonicDay
     local sys = system(opts)
     local restored = WorkerUnsettledWages.load(sys, g_currentMission.missionInfo, opts.mergedFarms)
-    sys:update(16)  -- first frame after the load: baselines, clears the daily table
+    sys:update(16)  -- first frame after the load: baselines
     return sys, restored
 end
 
@@ -223,7 +223,7 @@ do
 end
 
 -- ══════════════════════════════════════════════════════════════════════════
--- E. THE OVERTIME COUNTER
+-- E. NO OVERTIME (R-155): AN OLD SAVE'S COUNTER IS NOT READ, A NEW SAVE DOES NOT WRITE ONE
 -- ══════════════════════════════════════════════════════════════════════════
 do
     DISK = {}
@@ -231,15 +231,12 @@ do
     local sys = system()
     sys:update(16)
     hours(sys, 3)
-    local key = tostring(vehicle)
-    sys.workerDailyHours[key] = 10                       -- a counter past the threshold
     WorkerUnsettledWages.save(sys, g_currentMission.missionInfo)
-    local seen
+    T.eq("E1 the new save writes no overtime counter", tostring(DISK[FILE]["workerUnsettledWages.row(0)#dailyHours"]), "nil")
+    DISK[FILE]["workerUnsettledWages.row(0)#dailyHours"] = 10   -- a save of the older build, past its 8 hour threshold
     local sys2 = reload({ running = false }, snapshotEnv())
-    local real = sys2.calculateLaborCost
-    sys2.calculateLaborCost = function(self, w, h, ha, r, daily, ...) seen = daily; return real(self, w, h, ha, r, daily, ...) end
     hours(sys2, 14)
-    T.eq("E1 the restored overtime counter survives the first frame and reaches the bill", tostring(seen), "10")
+    T.eq("E2 an old save's counter of 10 adds no overtime: the three saved hours bill at the plain rate", total(), pay(3))
 end
 
 -- ══════════════════════════════════════════════════════════════════════════

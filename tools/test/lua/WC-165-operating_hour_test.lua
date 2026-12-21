@@ -18,7 +18,7 @@
 --   Z  nothing is real work: a paused game, a console set of the clock, a disabled mod
 --   M  the mission clock restarts (a reload): nothing billed, nothing negative
 --   E  the estimate shown in the UI uses the same unit
---   O  the daily overtime counter is not touched by this change (overtime is not decided)
+--   O  there is no daily overtime counter any more (R-155)
 
 local HOUR = F282Env.HOUR
 local RATE = 2400          -- base wage per operating hour of the Custom rate
@@ -237,13 +237,13 @@ do
 end
 
 -- ══════════════════════════════════════════════════════════════════════════
--- O. OVERTIME IS NOT DECIDED: ITS COUNTER KEEPS THE OLD SCALE
+-- O. OVERTIME IS GONE (R-155): THERE IS NO DAILY COUNTER; WC-155-no_overtime_test.lua has the bar
 -- ══════════════════════════════════════════════════════════════════════════
 do
     world({ day = 3, hour = 8, scale = 1 })
     local sys = system()
     run(sys, 60)
     local id = tostring(jobs[1].vehicleParameter:getVehicle())
-    T.eq("O1 one real hour at scale 1 counts 1/24 of a game day = 0.5/24 on the daily counter, as before; the wage hours are 1",
-        num(sys.workerDailyHours[id]) .. " " .. num(sys.workerHours[id]), num(0.5 / 24) .. " 1")
+    T.eq("O1 one real hour at scale 1: the wage hours are 1 and no daily overtime counter is kept",
+        num(sys.workerHours[id]) .. " " .. tostring(sys.workerDailyHours), "1 nil")
 end

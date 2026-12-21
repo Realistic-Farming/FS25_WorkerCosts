@@ -50,8 +50,6 @@ function WorkerUnsettledWages.save(ws, missionInfo)
         local farmId = ws:_resolveBillingFarmId(ws.workerFarmId and ws.workerFarmId[key])
         if (hours or 0) > 0 and ws:_isRealFarmId(farmId) then
             local rkey = string.format("%s.row(%d)", root, n)
-            local restored = ws.workerRestored and ws.workerRestored[key]
-            local daily = (ws.workerDailyHours and ws.workerDailyHours[key]) or (restored and restored.dailyHours) or 0
             xmlFile:setString(rkey .. "#name", (ws.workerNames and ws.workerNames[key]) or "Worker")
             xmlFile:setInt(rkey .. "#farmId", farmId)
             local uuid = ws.workerRosterUuid and ws.workerRosterUuid[key]
@@ -59,7 +57,6 @@ function WorkerUnsettledWages.save(ws, missionInfo)
                 xmlFile:setInt(rkey .. "#rosterUuid", uuid)
             end
             xmlFile:setFloat(rkey .. "#hours", hours or 0)
-            xmlFile:setFloat(rkey .. "#dailyHours", daily)
             -- The night/rain weighted hours of the WC-T4 fix (table workerPremiumHours),
             -- when the build has them; skipped otherwise.
             if ws.workerPremiumHours ~= nil and ws.workerPremiumHours[key] ~= nil then
@@ -128,7 +125,7 @@ function WorkerUnsettledWages.load(ws, missionInfo, mergedFarms)
             if uuid >= 0 then
                 ws.workerRosterUuid[key] = uuid
             end
-            ws.workerRestored[key] = { dailyHours = xmlFile:getFloat(rkey .. "#dailyHours", 0) }
+            ws.workerRestored[key] = {}   -- an old save's #dailyHours (the overtime counter) is not read
             local ph = xmlFile:getFloat(rkey .. "#premiumHours")
             if ph ~= nil and ws.workerPremiumHours ~= nil then
                 ws.workerPremiumHours[key] = ph

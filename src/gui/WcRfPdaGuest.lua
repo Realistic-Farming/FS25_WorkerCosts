@@ -27,6 +27,13 @@ local _subnavSeeded = false
 -- BUILD 22:42 (George CLOSED DESIGN 21:26): the roster snapshot behind the last paint, so a
 -- Hire / Fire click on row n resolves to the entry that was on that row when it was clicked.
 local _lastSnap = nil
+
+--- Does the local player hold the farm's hire right (Farm.PERMISSION.HIRE_ASSISTANT)? A player without it sees no
+--- Hire or Fire button and the click does nothing; the server refuses their requests either way.
+local function localMayHire()
+    if WorkerManager == nil or type(WorkerManager.localPlayerMayHire) ~= "function" then return true end
+    return WorkerManager.localPlayerMayHire() ~= false
+end
 local CREW_ROWS = 8      -- roster rows 1-8: crew (wcBtnFire1..8)
 local RECRUIT_ROWS = 4   -- roster rows 11-14: recruits (wcBtnHire1..4); row 9 blank, row 10 title
 
@@ -394,10 +401,11 @@ end
 local function paintRosterButtons(container, snap)
     local workers = (snap and snap.workers) or {}
     local recruits = (snap and snap.recruits) or {}
+    local mayHire = localMayHire()
     for i = 1, CREW_ROWS do
         local el = findDescendant(container, "wcBtnFire" .. i)
         local w = workers[i]
-        local on = snap ~= nil and w ~= nil and w.uuid ~= nil
+        local on = mayHire and snap ~= nil and w ~= nil and w.uuid ~= nil
         setVis(el, on)
         if on then
             setChipBtn(el, tr("wc_rf_pda_btn_fire", "Fire"), true, false)
@@ -405,7 +413,7 @@ local function paintRosterButtons(container, snap)
     end
     for s = 1, RECRUIT_ROWS do
         local el = findDescendant(container, "wcBtnHire" .. s)
-        local on = snap ~= nil and recruits[s] ~= nil
+        local on = mayHire and snap ~= nil and recruits[s] ~= nil
         setVis(el, on)
         if on then
             setChipBtn(el, tr("wc_rf_pda_btn_hire", "Hire"), true, false)
@@ -740,7 +748,7 @@ function WcRfPdaGuest.onHire(container, n)
     local mgr = getMgr()
     local snap = _lastSnap
     local r = snap ~= nil and snap.recruits ~= nil and snap.recruits[tonumber(n) or 0] or nil
-    if mgr == nil or type(mgr.hireWorker) ~= "function" or r == nil then
+    if mgr == nil or type(mgr.hireWorker) ~= "function" or r == nil or not localMayHire() then
         return
     end
     pcall(mgr.hireWorker, mgr, tonumber(r.slot) or 1, nil)
@@ -754,7 +762,7 @@ function WcRfPdaGuest.onFire(container, n)
     local mgr = getMgr()
     local snap = _lastSnap
     local w = snap ~= nil and snap.workers ~= nil and snap.workers[tonumber(n) or 0] or nil
-    if mgr == nil or type(mgr.fireWorker) ~= "function" or w == nil or w.uuid == nil then
+    if mgr == nil or type(mgr.fireWorker) ~= "function" or w == nil or w.uuid == nil or not localMayHire() then
         return
     end
     pcall(mgr.fireWorker, mgr, w.uuid, nil)

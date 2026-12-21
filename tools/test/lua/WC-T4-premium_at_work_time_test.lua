@@ -242,8 +242,8 @@ do
     T.eq("E1 the UI estimate still prices the present moment (dark x1.25, light x1.0), as before",
         dark .. " " .. light, pay(24, WorkerSystem.NIGHT_MULT) .. " " .. pay(24))
     env.isSunOn = false
-    T.eq("E2 calculateLaborCost with no work-time factor keeps reading the present moment (dark: x1.25)", sys:calculateLaborCost({}, 1, 0, nil, nil), math.floor(RATE * WorkerSystem.NIGHT_MULT))
-    T.eq("E3 calculateLaborCost with a work-time factor of 1 ignores a dark present moment", sys:calculateLaborCost({}, 1, 0, nil, nil, 1), RATE)
+    T.eq("E2 calculateLaborCost with no work-time factor keeps reading the present moment (dark: x1.25)", sys:calculateLaborCost({}, 1, 0, nil), math.floor(RATE * WorkerSystem.NIGHT_MULT))
+    T.eq("E3 calculateLaborCost with a work-time factor of 1 ignores a dark present moment", sys:calculateLaborCost({}, 1, 0, nil, 1), RATE)
 end
 
 -- ══════════════════════════════════════════════════════════════════════════

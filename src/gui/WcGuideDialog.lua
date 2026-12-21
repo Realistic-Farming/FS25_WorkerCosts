@@ -78,8 +78,6 @@ WcGuideDialog.PAGE2 = {
     { t="H", v="WHAT MAKES A BILL BIGGER" },
     { t="B", v="Night work adds a premium." },
     { t="B", v="Working in the rain adds a premium." },
-    { t="B", v="Hours past the daily overtime threshold" },
-    { t="B", v="bill at a higher rate." },
     { t="B", v="A tired worker costs more, up to half as" },
     { t="B", v="much again when fully worn out. Master" },
     { t="B", v="hands do not suffer this." },

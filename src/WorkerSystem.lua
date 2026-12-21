@@ -17,7 +17,7 @@ local WorkerSystem_mt = Class(WorkerSystem)
 
 -- PRO-STAFF BUILD CHECKLIST — work in THIS file (full plan: docs/PRO_STAFF_PLAN.md):
 --   [x] Phase 3 — calculateLaborCost pipeline (skill -> level -> fatigue -> night
---                 -> weather -> overtime); daily fatigue recovery + overtime reset
+--                 -> weather); daily fatigue recovery
 --   [x] Phase 4 — getEstimatedIntervalCost runs the full pipeline (UI accuracy)
 
 -- Pro-Staff Phase 3 wage modifiers (multiplicative pipeline, applied in order).
@@ -26,8 +26,6 @@ WorkerSystem.LEVEL_WAGE_FACTOR = { [1] = 1.00, [2] = 0.95, [3] = 0.90, [4] = 0.8
 WorkerSystem.FATIGUE_SURCHARGE = 0.50   -- up to +50% at full fatigue (Master and Legendary are immune)
 WorkerSystem.NIGHT_MULT        = 1.25   -- night-shift / after-hours premium
 WorkerSystem.WEATHER_MULT      = 1.15   -- bad-weather (rain) premium
-WorkerSystem.OVERTIME_HOURS    = 8      -- billed hours accrued in one in-game day before overtime (same threshold as the old real-time schedule)
-WorkerSystem.OVERTIME_MULT     = 1.50   -- premium once a vehicle passes the daily overtime threshold
 
 -- Rule 10 (one time reference across the ecosystem): all billing runs on the
 -- in-game calendar. Wages accrue from in-game time worked and settle once per
@@ -42,8 +40,8 @@ WorkerSystem.BILLED_HOURS_PER_DAY = 0.5
 -- USAGE of AI helper work is measured on the clock that moves the work (real time),
 -- and settles on the game calendar. The unit is the operating hour: one real hour
 -- of a running AI job. It covers AI helper usage only. BILLED_HOURS_PER_DAY above
--- no longer prices wages; it keeps the daily overtime counter and the fallback of
--- the estimate on the old scale (overtime is not decided by #165).
+-- no longer prices wages; it is only the fallback of the estimate while the game is
+-- paused (no usable time scale).
 WorkerSystem.MS_PER_OPERATING_HOUR = 60 * 60 * 1000
 -- Phase 5 severance: one-off payout when firing. Senior workers cost more to let go.
 WorkerSystem.SEVERANCE_HOURS        = 16
@@ -66,8 +64,7 @@ function WorkerSystem.new(settings, roster)
     self.workerNames = {}      -- last-known display name per vehicleId (for dismissed workers)
     self.workerRosterUuid = {} -- vehicleId -> roster worker uuid (captured while bound; survives unbind at settlement)
     self.workerFarmId = {}     -- vehicleId -> startedFarmId (dedicated-safe billing; survives dismiss)
-    self.workerDailyHours = {} -- vehicleId -> billed hours worked this in-game day (Phase 3 overtime); reset on day change
-    self.workerRestored = {}   -- WC-T9: "saved:<n>" -> { dailyHours } for rows restored from the save (WorkerUnsettledWages)
+    self.workerRestored = {}   -- WC-T9: "saved:<n>" -> {} for rows restored from the save (WorkerUnsettledWages)
     -- Rule 10: billing follows the in-game calendar. Wages accrue from the
     -- environment clock (currentMonotonicDay * DAY_MS + dayTime) and are settled
     -- once per in-game day at the day change (midnight).
@@ -478,7 +475,7 @@ end
 
 --- Estimated wage bill for the current settlement period (UI display only).
 -- Phase 4: runs each active worker through the same calculateLaborCost pipeline
--- (level / fatigue / night / weather / overtime). It prices a full settlement
+-- (level / fatigue / night / weather). It prices a full settlement
 -- period at the night/rain factor of the present moment; the bill uses the factor
 -- of the hours actually worked (WC-T4), so the two differ on a mixed day.
 -- It projects one full settlement period (an in-game day) per worker.
@@ -494,8 +491,7 @@ function WorkerSystem:getEstimatedIntervalCost(workerCount)
     for _, w in ipairs(workers) do
         local vehicleId    = tostring(w.vehicle)
         local rosterWorker = self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId])
-        local dailyHours   = self.workerDailyHours[vehicleId]
-        total = total + self:calculateLaborCost(w, intervalHours, 0, rosterWorker, dailyHours)
+        total = total + self:calculateLaborCost(w, intervalHours, 0, rosterWorker)
     end
 
     return math.floor(total)
@@ -509,11 +505,10 @@ end
 ---@param _hectares any       ignored: the Per Hectare mode was removed (WC-T2). The slot
 --        stays so that the callers' argument order does not change.
 ---@param rosterWorker table|nil  roster entry providing level/fatigue (may be nil)
----@param dailyHours number|nil   hours this vehicle has worked today (overtime axis)
 ---@param workTimeFactor number|nil  WC-T4: the night/rain factor averaged over the hours
 --        worked (from the per-frame accrual). nil = price the present moment instead
 --        (the UI estimate, which projects the next hours).
-function WorkerSystem:calculateLaborCost(worker, hoursWorked, _hectares, rosterWorker, dailyHours, workTimeFactor)
+function WorkerSystem:calculateLaborCost(worker, hoursWorked, _hectares, rosterWorker, workTimeFactor)
     local baseRate = self.settings:getWageRate()
 
     local cost = baseRate * hoursWorked
@@ -549,15 +544,10 @@ function WorkerSystem:calculateLaborCost(worker, hoursWorked, _hectares, rosterW
         cost = cost * self:_presentWorkTimeFactor()
     end
 
-    -- 5. Graduated overtime: only the fraction of hours above the daily
-    -- threshold bills at the premium rate (not a step function on the
-    -- entire cost).
-    if dailyHours and dailyHours > WorkerSystem.OVERTIME_HOURS then
-        local overtimeFraction = 1 - (WorkerSystem.OVERTIME_HOURS / dailyHours)
-        cost = cost * (1 + overtimeFraction * (WorkerSystem.OVERTIME_MULT - 1))
-    end
+    -- WC-165 (R-155): there is no overtime. A helper bills the same rate for every
+    -- operating hour of the day.
 
-    -- 6. ProStaffCoOp wage modifier (soft-detect; neutral 1.0 when absent).
+    -- 5. ProStaffCoOp wage modifier (soft-detect; neutral 1.0 when absent).
     local billingFarm = nil
     if worker and self:_isRealFarmId(worker.farmId) then
         billingFarm = worker.farmId
@@ -632,8 +622,7 @@ function WorkerSystem:chargeHireCost(workerName, level, farmId)
     return ok and amount or 0
 end
 
--- Pro-Staff Phase 3: per-in-game-day housekeeping — reset overtime counters and
--- recover idle workers' fatigue.
+-- Pro-Staff Phase 3: per-in-game-day housekeeping, recover idle workers' fatigue.
 function WorkerSystem:onDayChange()
     local env = g_currentMission and g_currentMission.environment
     if not env or env.currentDay == nil then
@@ -644,9 +633,6 @@ function WorkerSystem:onDayChange()
     end
     local firstObservation = (self.lastDay == -1)
     self.lastDay = env.currentDay
-
-    -- New day: the overtime counters reset.
-    self.workerDailyHours = {}
 
     if firstObservation or not self.roster then
         return  -- baseline only; no recovery on the first frame after load
@@ -848,19 +834,13 @@ function WorkerSystem:update(dt)
     -- Rule 10: wages accrue from IN-GAME time worked, read from the environment
     -- clock, so billing follows the in-game calendar at every speed setting
     -- (and freezes while the game is paused).
-    local inGameMsThisFrame = self:consumeInGameMs()
+    self:consumeInGameMs()   -- no wage reads it now (overtime is gone); kept for the RSF-F282 rewind guard and its log line
 
     local activeWorkers = self:getActiveWorkers(true)   -- every farm's helpers on a multiplayer server (WC-T1)
 
-    -- Accrue billed hours per active worker this frame.
-    -- billedHours = inGameMsWorked / DAY_MS * BILLED_HOURS_PER_DAY, i.e. one
-    -- full in-game day of work bills 0.5 hours, exactly what the old
-    -- 30-real-minute interval billed per in-game day at 1x speed.
     -- Time Guard #11 / Worker Costs #165: wages count OPERATING hours, real time of a running
-    -- job (consumeOperatingMs). The daily overtime counter below keeps the old game-day
-    -- scale, so overtime fires as before.
+    -- job (consumeOperatingMs).
     local operatingHoursThisFrame = self:consumeOperatingMs() / WorkerSystem.MS_PER_OPERATING_HOUR
-    local billedHoursThisFrame = inGameMsThisFrame / WorkerSystem.DAY_MS * WorkerSystem.BILLED_HOURS_PER_DAY
     -- WC-T4: the premium of THIS frame (sun and rain now), applied to the hours worked now.
     -- A clock set forward in one frame puts the whole jump on the factor of the moment
     -- it lands on (accepted: a console or script set; sleep advances in many frames).
@@ -898,9 +878,6 @@ function WorkerSystem:update(dt)
 
         self.workerHours[vehicleId] = self.workerHours[vehicleId] + operatingHoursThisFrame
         self.workerPremiumHours[vehicleId] = (self.workerPremiumHours[vehicleId] or 0) + operatingHoursThisFrame * frameFactor
-        -- Phase 3 overtime: accumulate the day's billed hours (persists across
-        -- jobs; reset only on day change, not at per-job settlement).
-        self.workerDailyHours[vehicleId] = (self.workerDailyHours[vehicleId] or 0) + billedHoursThisFrame
     end
 
     -- Daily settlement: bill all accrued wages once per in-game day, at the
@@ -909,8 +886,6 @@ function WorkerSystem:update(dt)
     -- Billing is accrual-based, so even if several day transitions pass
     -- between updates the accrued amount is settled exactly once and the
     -- markers jump to the current day (no re-billing of settled accrual).
-    -- This runs BEFORE onDayChange() below so the settlement still sees the
-    -- outgoing day's overtime counters.
     local env = g_currentMission.environment
     if env and env.currentDay ~= nil then
         local monotonicDay = env.currentMonotonicDay or -1
@@ -930,7 +905,7 @@ function WorkerSystem:update(dt)
         end
     end
 
-    -- Phase 3: daily housekeeping (overtime reset + idle fatigue recovery).
+    -- Phase 3: daily housekeeping (idle fatigue recovery).
     self:onDayChange()
 
     -- WC-166: unpaid-wage warnings and old unpaid parts.
@@ -968,7 +943,7 @@ function WorkerSystem:processWorkerPayments(silent)
 
             if hoursWorked > 0 then
                 local rosterWorker = self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId])
-                local wage = self:calculateLaborCost(worker, hoursWorked, 0, rosterWorker, self.workerDailyHours[vehicleId],
+                local wage = self:calculateLaborCost(worker, hoursWorked, 0, rosterWorker,
                     self:_accruedWorkTimeFactor(vehicleId, hoursWorked))
 
                 if wage > 0 then
@@ -1000,11 +975,8 @@ function WorkerSystem:processWorkerPayments(silent)
             local rosterWorker = self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId])
             local farmId = (self.workerFarmId and self.workerFarmId[vehicleId]) or nil
             local pseudoWorker = { farmId = farmId }
-            -- A row restored from the save keeps its own overtime counter: the first
-            -- frame after a load clears workerDailyHours (onDayChange).
             local restored = self.workerRestored[vehicleId]
-            local dailyHours = self.workerDailyHours[vehicleId] or (restored and restored.dailyHours)
-            local wage = self:calculateLaborCost(pseudoWorker, hoursWorked, 0, rosterWorker, dailyHours,
+            local wage = self:calculateLaborCost(pseudoWorker, hoursWorked, 0, rosterWorker,
                 self:_accruedWorkTimeFactor(vehicleId, hoursWorked))
 
             local name = self.workerNames[vehicleId] or "Dismissed Worker"

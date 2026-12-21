@@ -441,6 +441,15 @@ local function registerActions(ns, mgr)
             Logging.warning("[Worker Costs] Rejected NS action (action=%d) - names farm %s but is farm %d", action, tostring(wireFarmId), farmId)
             return nil
         end
+        -- THE FARM'S HIRE RIGHT (as in WCWorkerCommandEvent:run). NetworkSync hands the handler a userId, so the
+        -- connection is looked up from the user; a user or connection that does not resolve is refused, because the
+        -- engine answers TRUE for a nil connection.
+        local connection = WorkerManager.connectionOfUser(userId)
+        if not WorkerManager.senderMayHire(connection, farmId) then
+            Logging.warning("[Worker Costs] Rejected NS action (action=%d) - the sender may not %s for farm %d",
+                action, WorkerManager.commandRefusalLabel(action), farmId)
+            return nil
+        end
         return farmId
     end
 
@@ -458,16 +467,23 @@ local function registerActions(ns, mgr)
             mgr:_applyCommandFromNetwork(WCCommand.FIRE, uuid, 0, "", farmId)
         end
     end })
-    ns:registerAction(A.ASSIGN, { adminOnly = false, onAction = function(_userId, args)
+    -- The four roster commands that move no money still need a sender in a farm that holds the farm's hire
+    -- right: they change the one roster every farm draws from. They carry no farm on the wire, so the equality
+    -- check in chargedFarm has nothing to compare.
+    ns:registerAction(A.ASSIGN, { adminOnly = false, onAction = function(userId, args)
+        if chargedFarm(userId, nil, WCCommand.ASSIGN) == nil then return end
         mgr:_applyCommandFromNetwork(WCCommand.ASSIGN, (args and args[1]) or 0, 0, (args and args[2]) or "", 0)
     end })
-    ns:registerAction(A.UNASSIGN, { adminOnly = false, onAction = function(_userId, args)
+    ns:registerAction(A.UNASSIGN, { adminOnly = false, onAction = function(userId, args)
+        if chargedFarm(userId, nil, WCCommand.UNASSIGN) == nil then return end
         mgr:_applyCommandFromNetwork(WCCommand.UNASSIGN, (args and args[1]) or 0, 0, "", 0)
     end })
-    ns:registerAction(A.SET_TRUSTED, { adminOnly = false, onAction = function(_userId, args)
+    ns:registerAction(A.SET_TRUSTED, { adminOnly = false, onAction = function(userId, args)
+        if chargedFarm(userId, nil, WCCommand.SET_TRUSTED) == nil then return end
         mgr:_applyCommandFromNetwork(WCCommand.SET_TRUSTED, (args and args[1]) or 0, (args and args[2]) or 0, "", 0)
     end })
-    ns:registerAction(A.REFRESH_POOL, { adminOnly = false, onAction = function(_userId, _args)
+    ns:registerAction(A.REFRESH_POOL, { adminOnly = false, onAction = function(userId, _args)
+        if chargedFarm(userId, nil, WCCommand.REFRESH_POOL) == nil then return end
         mgr:_applyCommandFromNetwork(WCCommand.REFRESH_POOL, 0, 0, "", 0)
     end })
     -- [MAINTENANCE row 290] A client admin's settings edit, positional key/value pairs. adminOnly: NetworkSync

@@ -105,7 +105,7 @@
 ## 2026-12-10: NPC Favor's own jobs are not billed
 
 - [x] A neighbour's field work from NPC Favor runs as an AI job on a real farm (it borrows the farm so that the job can own the field) and sets its own price getter on the job to 0. That only stopped the game's own fee. Worker Costs bills by the job's farm, so the borrowed farm paid wages for the neighbour's work. Such a job is not billed now. A job class priced at 0 for another reason (Courseplay at a 0% wage) is still billed.
-- [x] Tests: `WC-NPC-own_jobs_not_billed_test.lua` (15 rows; 8 fail with the `development` `WorkerSystem.lua`, and the rest stops on a Lua error); mutation battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13 killed.
+- [x] Tests: `WC-NPC-own_jobs_not_billed_test.lua` (15 rows; 9 fail with the `development` `WorkerSystem.lua`, and the rest stops on a Lua error); mutation battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13 killed.
 
 ## 2026-12-07: the Per Hectare cost mode is removed (#167)
 
@@ -121,3 +121,46 @@
 - [x] What the host sees stays the host's farm: the worker list, the Month figure, the HUD notices and the salary dialog. In monthly mode another farm's part is paid when the bill is made (its players see no dialog), and a Decline of the host's farm is a debt like any farm's (the bill plus one 20 percent late charge, no second 20 percent on the next bill); only a Decline that no farm can owe (the host's player changed farm while the dialog waited) keeps the next-bill 20 percent, for the farm that declined. A listen host does not bill a job under the id of a farm that does not exist.
 - [x] Tests: `WC-T1-listen_server_farms_test.lua` (84 rows; 33 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_t1_listen_server_farms.py`, 28 of 28 killed; full suite 487 rows pass.
 - [~] Not proved: a real multiplayer session with a second player (one machine only). The in-game test forces a listen-host-like state in single player.
+
+## 2026-12-13: the roster wage line names the skill cut and the fatigue surcharge
+
+- [x] The worker file in the roster showed "Wage $25 -> $32 /h (+$7 skill)" for a tired Novice. Skill (the worker level) only lowers the rate; the extra was the fatigue surcharge. A rested Experienced worker below the base rate got no reason at all. The line now shows both parts with their sign, for example "(skill -$2, fatigue +$7)". The rates shown and the money charged do not change.
+- [x] Tests: `WC-wage-surcharge_label_entry_test.lua` (18 rows; 13 fail with the `development` panel); mutation battery `tools/test/mutate_wc_wage_surcharge_label.py`, 14 of 14 killed; full suite 562 rows pass.
+- [~] Not proved: in game (the line is panel text; the in-game harness cannot judge a drawn panel), multiplayer.
+
+## 2026-12-19: overtime is removed (R-155, decided on #165)
+
+- [x] The pay pipeline had a daily overtime step: the part of a helper's day above 8 counted hours billed at x1.5. The counter ran on the game clock (half an hour per game day), so it passed 8 only when the clock jumped 16 or more days inside one frame (a console set, a mod, a far sleep skip). Then every operating hour of that settlement paid up to 50 percent more. The step, its two constants and the counter are gone. The level discount, the fatigue surcharge, the night and rain premiums and the ProStaffCoOp factor are unchanged. A save of the older build with an overtime counter in `workerUnsettledWages.xml` still loads; the counter is not read, and a new save does not write one.
+- [x] Tests: `WC-155-no_overtime_test.lua` (15 rows; 9 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc155_no_overtime.py`, 12 of 12 killed; full suite 597 rows pass.
+
+## 2026-12-21: the monthly salary test command is removed, and a wage book that fails to save no longer stops the game save (#172)
+
+- [x] `WorkerCostsTestMonthlySalary` is removed. It wrote two fake workers into the real wage book under keys the book does not use (the book is `monthlyCosts[farmId][workerKey]`), so every reader of the book raised "attempt to index a number value" until the game was loaded again. It also ran the real month-end billing (it freezes the real accrual into a bill), which is why it is removed and not moved behind debug mode. Nothing referenced it.
+- [x] `WorkerManager:saveWageBooks` saves the monthly book and the unsettled wages one at a time and logs a failure instead of rethrowing it. It runs inside the career save hook, which the engine calls without a pcall (`SavegameController.lua:397`), so a raise there ended the rest of the game save. A book that failed is not written that save; the other one is.
+- [x] Tests: `WC-172-wage_book_save_guard_test.lua` (39 rows; 19 fail with the `development` sources); mutation battery `tools/test/mutate_wc172_wage_book_save_guard.py`, 11 of 11 killed; full suite 636 rows pass.
+- [~] Not proved: in game. What the engine does after an error in the hook is read from its scripts, not observed. The roster save in the same hook (`saveWorkerData`) is still not guarded.
+
+## 2026-12-21: hire and fire check the farm's hire right (#173)
+
+- [x] On the server, both routes (`WCWorkerCommandEvent:run` and the NetworkSync bridge's `chargedFarm`) now ask the engine's own rule, `FSBaseMission:getHasPlayerPermission`, for `Farm.PERMISSION.HIRE_ASSISTANT` after the farm check (new `WorkerManager.senderMayHire` and `WorkerManager.connectionOfUser`). A member the farm manager has not given the right can no longer spend the farm's money on signing costs and severance. A connection that does not resolve is refused, because the engine answers TRUE for a nil connection.
+- [x] The Esc page (`WcRfPdaGuest`) hides Hire and Fire from a player without the right, and a click from one does nothing (`WorkerManager.localPlayerMayHire`, which another mod can also call on the manager). The host's roster panel is unchanged: it works only on the server or in single player, where the player always holds the right.
+- [x] Tests: `WC-173-hire_fire_permission_test.lua` (65 rows, both routes end to end through the real transports; 33 rows fail with the `development` sources and 3 groups cannot run there); `engine_permission_model.lua` (the engine's rule, ported from `FSBaseMission.lua:2072`) is now part of `MAINT-117`'s world, whose rows are unchanged; mutation battery `tools/test/mutate_wc173_hire_fire_permission.py`, 22 of 22 killed; full suite 662 rows pass.
+- [~] Not proved: in game, a real multiplayer session with a member who lacks the right.
+- [ ] The Farm Tablet Personnel app is in its own repo and still shows Hire and Fire to every member; it can ask `mgr:localPlayerMayHire()`. Assign, unassign, Trusted and the pool refresh carry no farm and no right (the roster is one server-wide list); that is a decision, not part of this change.
+
+## 2026-12-21: assign, unassign, Trusted and the pool refresh check the farm's hire right
+
+- [x] On the server, both routes (`WCWorkerCommandEvent:run` and the NetworkSync bridge's `chargedFarm`) now ask for the sender's farm and the farm's hire right for all six roster commands, not only hire and fire. Before this, any member of any farm, a spectator included, could pin a worker to a vehicle, take the pin off, flip the Trusted flag or run the pool rotation. New `WorkerManager.commandNeedsHireRight` says which commands are asked about, and `WorkerManager.commandRefusalLabel` words the refusal line.
+- [x] The roster stays one shared list that every farm draws from: no per-worker farm, no model change and no save migration. The right that decides is the sender's own farm's, so a member of any farm who holds that farm's hire right can manage the shared roster.
+- [x] No change to the interface in this repo: the host's roster panel works only on the server or in single player, where the player always holds the right, and the Esc page has no assign, Trusted or refresh control.
+- [x] Tests: `WC-roster_actions_permission_test.lua` (81 rows, both routes end to end through the real transports; 35 rows fail with the `development` sources); mutation battery `tools/test/mutate_wc_roster_actions_permission.py`, 14 of 14 killed. The ten benches that load a changed file pass (369 rows); the whole suite was not rerun.
+- [~] Not proved: in game, a real multiplayer session with a member who lacks the right.
+- [ ] The Farm Tablet Personnel app is in its own repo and still offers assign, unassign and the pool refresh to every member (`PersonnelApp.lua:177`, `:193` and `:247`); it can ask `mgr:localPlayerMayHire()`.
+
+## 2026-12-21: the console roster commands go through the command channel
+
+- [x] `WorkerCostsAssign`, `WorkerCostsUnassign` and `WorkerCostsFire` looked the worker up in this machine's own roster and changed it directly (a fire also charged the severance), without the command channel the roster panel, the Esc page and the Personnel app use. They never asked for a farm or the farm's hire right, and on a client, whose own roster is empty, they only ever answered "No worker with id=N". They now read the worker from the roster snapshot (the live roster on the host or in single player, the host's mirror on a client) and send the change through `assignWorker`, `unassignWorker` and `fireWorker`.
+- [x] On the host or in single player the change applies at once, with the same answers as before. On a client a player without the farm's hire right is told so at the console and nothing is sent, a request that does go says it was sent and not that it worked, and the server checks the right again on both routes.
+- [x] Tests: `WC-console_roster_commands_test.lua` (48 rows, from the console through both real transports to the server's roster; 24 fail with the `development` sources); mutation battery `tools/test/mutate_wc_console_roster_commands.py`, 12 of 12 killed. The benches that load or sit beside the changed file pass (305 rows); the whole suite was not rerun.
+- [~] Not proved: in game, a real multiplayer session.
+- [ ] `WorkerCostsHire` already used the command API, but it reads the recruit pool from this machine's own roster object, which on a client is not the host's pool, so a name lookup there does not match the host's candidates. Not part of this change.

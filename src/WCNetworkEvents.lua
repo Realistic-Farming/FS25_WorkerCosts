@@ -240,7 +240,10 @@ function WCWorkerCommandEvent:run(connection)
     -- an equality check, so the event shape does not change; a client naming another
     -- farm, a sender with no record and a spectator (farm 0) are refused.
     local farmId = self.farmId
-    if (self.action == WCCommand.HIRE or self.action == WCCommand.FIRE) then
+    -- Every roster command goes through this block, not only the two that spend money: assign, unassign,
+    -- Trusted and the pool refresh change the one roster every farm draws from, so they need a sender with a
+    -- farm and the farm's hire right too (WorkerManager.commandNeedsHireRight).
+    if WorkerManager.commandNeedsHireRight(self.action) then
         local senderFarm = nil
         if g_currentMission.getFarmId ~= nil then
             local ok, id = pcall(g_currentMission.getFarmId, g_currentMission, connection)
@@ -255,6 +258,13 @@ function WCWorkerCommandEvent:run(connection)
             return
         end
         farmId = senderFarm
+        -- THE FARM'S HIRE RIGHT: the farm check above says whose money it is, not that this member may
+        -- spend it on helpers. A member the farm manager has not given the right is refused.
+        if not WorkerManager.senderMayHire(connection, senderFarm) then
+            Logging.warning("[Worker Costs] Rejected command (action=%d) - the sender may not %s for farm %d",
+                self.action, WorkerManager.commandRefusalLabel(self.action), senderFarm)
+            return
+        end
     end
 
     wm:_applyCommandFromNetwork(self.action, self.uuid, self.slot, self.vehicleUniqueId, farmId)

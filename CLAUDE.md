@@ -220,7 +220,7 @@ XML layouts live in `xml/gui/`. Custom GUI profiles are loaded from `xml/gui/gui
 
 - The game's built-in `MoneyType.WORKER_WAGES` deductions are suppressed by patching `mission.addMoney` in `WorkerSystem:installGameHook()`. The `_isProcessingPayment` flag lets the mod's own charges pass through.
 - All billing timing follows the in-game calendar (ecosystem rule 10). Wages accrue from the in-game clock (`environment.currentMonotonicDay * DAY_MS + environment.dayTime`) and are settled once per in-game day at the day change (midnight).
-- Wages count operating hours (WC-165, Time Guard #11): one real hour of a running AI job, measured on `g_currentMission.time` (unscaled, frozen while paused) and settled at midnight on the game calendar. `WorkerSystem.BILLED_HOURS_PER_DAY` (0.5) no longer prices wages; it only scales the daily overtime counter and is the fallback of the estimate.
+- Wages count operating hours (WC-165, Time Guard #11): one real hour of a running AI job, measured on `g_currentMission.time` (unscaled, frozen while paused) and settled at midnight on the game calendar. `WorkerSystem.BILLED_HOURS_PER_DAY` (0.5) no longer prices wages; it is only the fallback of the estimate while the game is paused. Overtime is removed (R-155): a helper bills the same rate for every operating hour.
 - Workers dismissed mid-day are paid out at the next daily settlement using `workerNames` / `workerHours` tables keyed by `tostring(vehicle)`.
 - Settings persist per-savegame as `<savegameDirectory>/FS25_WorkerCostsMod.xml`.
 - The global `g_WorkerManager` exposes the manager to other mods and console commands.

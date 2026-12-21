@@ -158,3 +158,11 @@
 - [~] In game and multiplayer not tested.
 - [ ] Farm Tablet's Personnel app (another repo) should hide Hire and Fire with `mgr:localPlayerMayHire()`.
 - [ ] Assign, unassign, Trusted and the pool refresh check no farm and no right. Not part of this change.
+
+## 2026-12-21: assign, unassign, Trusted and the pool refresh check the farm's hire right
+
+- [x] `src/WorkerManager.lua`: `commandNeedsHireRight(action)` and `commandRefusalLabel(action)`.
+- [x] `src/WCNetworkEvents.lua` and `src/integrations/WorkerNetworkSyncBridge.lua`: the sender's farm and the hire right are asked for all six roster commands, on both routes.
+- [x] Bar `WC-roster_actions_permission_test.lua`; battery `tools/test/mutate_wc_roster_actions_permission.py`, 14 of 14.
+- [~] In game and multiplayer not tested.
+- [ ] Farm Tablet's Personnel app (another repo) should hide assign, unassign and the pool refresh with `mgr:localPlayerMayHire()`.

@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/settings/WorkerSettingsGUI.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua, src/WorkerUnsettledWages.lua, src/WorkerManager.lua, src/settings/WorkerSettingsGUI.lua
 -- WC-172: the test console command no longer breaks the wage book, and a wage book that
 -- fails to save no longer stops the game save.
 --
@@ -167,6 +167,8 @@ do
                 calls[#calls + 1] = "monthly"
                 if monthlyRaises ~= nil then error(monthlyRaises, 0) end
             end,
+            -- the wage debt book (WC-166) is saved in the same hook; not under test in these rows
+            saveWageDebt = function() end,
         }
         WorkerUnsettledWages.save = function()
             calls[#calls + 1] = "unsettled"

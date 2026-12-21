@@ -441,6 +441,14 @@ local function registerActions(ns, mgr)
             Logging.warning("[Worker Costs] Rejected NS action (action=%d) - names farm %s but is farm %d", action, tostring(wireFarmId), farmId)
             return nil
         end
+        -- THE FARM'S HIRE RIGHT (as in WCWorkerCommandEvent:run). NetworkSync hands the handler a userId, so the
+        -- connection is looked up from the user; a user or connection that does not resolve is refused, because the
+        -- engine answers TRUE for a nil connection.
+        local connection = WorkerManager.connectionOfUser(userId)
+        if not WorkerManager.senderMayHire(connection, farmId) then
+            Logging.warning("[Worker Costs] Rejected NS action (action=%d) - the sender may not hire or fire for farm %d", action, farmId)
+            return nil
+        end
         return farmId
     end
 

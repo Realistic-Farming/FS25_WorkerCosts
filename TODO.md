@@ -141,6 +141,14 @@
 - [x] `src/gui/WcGuideDialog.lua`: the guide no longer lists overtime under "What makes a bill bigger".
 - [x] Bar `WC-155-no_overtime_test.lua`; battery `tools/test/mutate_wc155_no_overtime.py`, 12 of 12.
 
+## 2026-12-21: the monthly salary test command is removed; the wage book saves are guarded (#172)
+
+- [x] `src/settings/WorkerSettingsGUI.lua`: `WorkerCostsTestMonthlySalary` and its handler are removed.
+- [x] `src/WorkerManager.lua` `saveWageBooks`: each wage book is saved inside its own pcall; a failure logs one error that names the book and carries the cause.
+- [x] Bar `WC-172-wage_book_save_guard_test.lua`; battery `tools/test/mutate_wc172_wage_book_save_guard.py`, 11 of 11.
+- [~] In game not tested.
+- [ ] `saveWorkerData` (the roster save) runs in the same hook with no pcall. Not part of this change.
+
 ## 2026-12-21: hire and fire check the farm's hire right (#173)
 
 - [x] `src/WorkerManager.lua`: `senderMayHire(connection, farmId)` (server, fails closed), `connectionOfUser(userId)` and `localPlayerMayHire()` (client).

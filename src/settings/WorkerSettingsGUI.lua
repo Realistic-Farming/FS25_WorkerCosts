@@ -32,7 +32,6 @@ function WorkerSettingsGUI:registerConsoleCommands()
     addConsoleCommand("WorkerCostsDebug", "Enable/disable debug mode (true/false)", "consoleCommandSetDebug", self)
 
     addConsoleCommand("WorkerCostsMonthlySalary", "Enable/disable monthly salary dialog (true/false)", "consoleCommandSetMonthlySalary", self)
-    addConsoleCommand("WorkerCostsTestMonthlySalary", "Trigger monthly salary dialog right now (for testing)", "consoleCommandTestMonthlySalary", self)
     
     addConsoleCommand("WorkerCostsShowSettings", "Show current settings", "consoleCommandShowSettings", self)
     addConsoleCommand("WorkerCostsShowRoster", "Show the Pro-Staff worker roster (id, name, level, hours, jobs, XP)", "consoleCommandShowRoster", self)
@@ -539,23 +538,6 @@ function WorkerSettingsGUI:consoleCommandSetMonthlySalary(valueStr)
         settings.monthlySalaryEnabled = value
         settings:save()
         return string.format("Monthly salary dialog %s", value and "ENABLED" or "DISABLED")
-    end
-    return "Error: Worker Costs Mod not initialized"
-end
-
-function WorkerSettingsGUI:consoleCommandTestMonthlySalary()
-    if g_WorkerManager and g_WorkerManager.workerSystem then
-        local ws = g_WorkerManager.workerSystem
-        -- Add a fake entry so the dialog has something to show
-        ws.monthlyCosts["test_a"] = { name = "Test Worker A", amount = (ws.monthlyCosts["test_a"] and ws.monthlyCosts["test_a"].amount or 0) + 1200 }
-        ws.monthlyCosts["test_b"] = { name = "Test Worker B", amount = (ws.monthlyCosts["test_b"] and ws.monthlyCosts["test_b"].amount or 0) + 850 }
-        -- Force trigger
-        local month = 1
-        if g_currentMission and g_currentMission.environment then
-            month = g_currentMission.environment.currentPeriod or 1
-        end
-        ws:triggerMonthlySalaryDialog(month)
-        return "Monthly salary dialog triggered (test mode)"
     end
     return "Error: Worker Costs Mod not initialized"
 end

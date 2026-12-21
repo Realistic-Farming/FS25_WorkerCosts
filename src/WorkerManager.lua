@@ -807,6 +807,25 @@ function WorkerManager.connectionOfUser(userId)
     return connection
 end
 
+--- SERVER. Does this roster command need the sender's farm hire right? Hire and fire spend the farm's money;
+--- assign, unassign, Trusted and the pool refresh change the one roster every farm draws from, so a member the
+--- farm manager has not given the right is refused all six. An unknown action is not asked about: it applies
+--- nothing.
+---@param action number a WCCommand
+---@return boolean
+function WorkerManager.commandNeedsHireRight(action)
+    return action == WCCommand.HIRE or action == WCCommand.FIRE or action == WCCommand.ASSIGN
+        or action == WCCommand.UNASSIGN or action == WCCommand.SET_TRUSTED or action == WCCommand.REFRESH_POOL
+end
+
+--- The words a refusal line uses for a command: hire and fire name the money, the others name the roster.
+---@param action number a WCCommand
+---@return string
+function WorkerManager.commandRefusalLabel(action)
+    if action == WCCommand.HIRE or action == WCCommand.FIRE then return "hire or fire" end
+    return "manage workers"
+end
+
 --- CLIENT UI. Does the local player hold the hire right? A player without it sees no Hire or Fire
 --- button; the server refuses their requests either way. True when the engine call is not there or
 --- fails (the server decides). Also callable on a manager (mgr:localPlayerMayHire()) by another mod.

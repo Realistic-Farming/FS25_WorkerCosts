@@ -138,3 +138,12 @@
 - [x] Tests: `WC-173-hire_fire_permission_test.lua` (65 rows, both routes end to end through the real transports; 33 rows fail with the `development` sources and 3 groups cannot run there); `engine_permission_model.lua` (the engine's rule, ported from `FSBaseMission.lua:2072`) is now part of `MAINT-117`'s world, whose rows are unchanged; mutation battery `tools/test/mutate_wc173_hire_fire_permission.py`, 22 of 22 killed; full suite 662 rows pass.
 - [~] Not proved: in game, a real multiplayer session with a member who lacks the right.
 - [ ] The Farm Tablet Personnel app is in its own repo and still shows Hire and Fire to every member; it can ask `mgr:localPlayerMayHire()`. Assign, unassign, Trusted and the pool refresh carry no farm and no right (the roster is one server-wide list); that is a decision, not part of this change.
+
+## 2026-12-21: assign, unassign, Trusted and the pool refresh check the farm's hire right
+
+- [x] On the server, both routes (`WCWorkerCommandEvent:run` and the NetworkSync bridge's `chargedFarm`) now ask for the sender's farm and the farm's hire right for all six roster commands, not only hire and fire. Before this, any member of any farm, a spectator included, could pin a worker to a vehicle, take the pin off, flip the Trusted flag or run the pool rotation. New `WorkerManager.commandNeedsHireRight` says which commands are asked about, and `WorkerManager.commandRefusalLabel` words the refusal line.
+- [x] The roster stays one shared list that every farm draws from: no per-worker farm, no model change and no save migration. The right that decides is the sender's own farm's, so a member of any farm who holds that farm's hire right can manage the shared roster.
+- [x] No change to the interface in this repo: the host's roster panel works only on the server or in single player, where the player always holds the right, and the Esc page has no assign, Trusted or refresh control.
+- [x] Tests: `WC-roster_actions_permission_test.lua` (81 rows, both routes end to end through the real transports; 35 rows fail with the `development` sources); mutation battery `tools/test/mutate_wc_roster_actions_permission.py`, 14 of 14 killed. The ten benches that load a changed file pass (369 rows); the whole suite was not rerun.
+- [~] Not proved: in game, a real multiplayer session with a member who lacks the right.
+- [ ] The Farm Tablet Personnel app is in its own repo and still offers assign, unassign and the pool refresh to every member (`PersonnelApp.lua:177`, `:193` and `:247`); it can ask `mgr:localPlayerMayHire()`.

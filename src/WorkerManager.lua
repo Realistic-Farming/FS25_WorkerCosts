@@ -301,10 +301,21 @@ end
 --- the older save also restores (twice), or carry accrual from a later time.
 function WorkerManager:saveWageBooks(missionInfo)
     if self.workerSystem and g_currentMission and g_currentMission:getIsServer() then
+        -- Each book is saved on its own and a raise is logged, not rethrown. This runs inside
+        -- FSCareerMissionInfo.saveToXMLFile (main.lua), which the engine's SavegameController
+        -- calls without a pcall (SavegameController.lua:397): an error here would end the rest
+        -- of the game save. A book that failed is not written this save; the other one is.
+        local ws = self.workerSystem
         -- Monthly-salary accrual persists into its own isolated file so a mid-month
         -- reload cannot drop wages owed (monthly mode settles once at month end).
-        self.workerSystem:saveMonthlyState(missionInfo)
-        WorkerUnsettledWages.save(self.workerSystem, missionInfo)
+        local ok, err = pcall(ws.saveMonthlyState, ws, missionInfo)
+        if not ok then
+            Logging.error("[Worker Costs] The monthly wage book was not saved: %s", tostring(err))
+        end
+        ok, err = pcall(WorkerUnsettledWages.save, ws, missionInfo)
+        if not ok then
+            Logging.error("[Worker Costs] The unsettled wages were not saved: %s", tostring(err))
+        end
     end
 end
 

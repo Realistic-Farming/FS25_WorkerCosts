@@ -148,3 +148,13 @@
 - [x] Bar `WC-172-wage_book_save_guard_test.lua`; battery `tools/test/mutate_wc172_wage_book_save_guard.py`, 11 of 11.
 - [~] In game not tested.
 - [ ] `saveWorkerData` (the roster save) runs in the same hook with no pcall. Not part of this change.
+
+## 2026-12-21: hire and fire check the farm's hire right (#173)
+
+- [x] `src/WorkerManager.lua`: `senderMayHire(connection, farmId)` (server, fails closed), `connectionOfUser(userId)` and `localPlayerMayHire()` (client).
+- [x] `src/WCNetworkEvents.lua` and `src/integrations/WorkerNetworkSyncBridge.lua`: the right is asked after the farm check, on both routes.
+- [x] `src/gui/WcRfPdaGuest.lua`: Hire and Fire are hidden from a player without the right, and their clicks do nothing.
+- [x] Bar `WC-173-hire_fire_permission_test.lua`; fixture `engine_permission_model.lua`; battery `tools/test/mutate_wc173_hire_fire_permission.py`, 22 of 22.
+- [~] In game and multiplayer not tested.
+- [ ] Farm Tablet's Personnel app (another repo) should hide Hire and Fire with `mgr:localPlayerMayHire()`.
+- [ ] Assign, unassign, Trusted and the pool refresh check no farm and no right. Not part of this change.

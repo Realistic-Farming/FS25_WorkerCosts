@@ -255,6 +255,12 @@ function WCWorkerCommandEvent:run(connection)
             return
         end
         farmId = senderFarm
+        -- THE FARM'S HIRE RIGHT: the farm check above says whose money it is, not that this member may
+        -- spend it on helpers. A member the farm manager has not given the right is refused.
+        if not WorkerManager.senderMayHire(connection, senderFarm) then
+            Logging.warning("[Worker Costs] Rejected command (action=%d) - the sender may not hire or fire for farm %d", self.action, senderFarm)
+            return
+        end
     end
 
     wm:_applyCommandFromNetwork(self.action, self.uuid, self.slot, self.vehicleUniqueId, farmId)

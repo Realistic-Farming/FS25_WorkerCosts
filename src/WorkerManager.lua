@@ -770,6 +770,55 @@ function WorkerManager:fireWorker(uuid, farmId)
     WCNetwork_SendCommand(WCCommand.FIRE, uuid or 0, 0, "", farmId or localFarmId())
 end
 
+-- The farm's hire right (Farm.PERMISSION.HIRE_ASSISTANT). The engine gates its own helper hiring
+-- on it (the AI job classes, PlaceableHusbandryAnimalWorker.lua:218). FSBaseMission:getHasPlayerPermission
+-- (FSBaseMission.lua:2072) answers TRUE at once for a nil connection (the host's own call), a local
+-- connection and a master user, so the server side never hands it nil: a remote sender always has
+-- a connection, and one that does not resolve is refused.
+local function hirePermission()
+    return (Farm ~= nil and Farm.PERMISSION ~= nil and Farm.PERMISSION.HIRE_ASSISTANT) or "hireAssistant"
+end
+
+--- SERVER. May the sender behind this connection hire and fire for farm `farmId`? Fails closed: no
+--- connection, no engine call, a failing call or any answer other than true is a no.
+---@param connection table|nil the sender's connection
+---@param farmId number the sender's own farm, already resolved from the connection or the user
+---@return boolean
+function WorkerManager.senderMayHire(connection, farmId)
+    if connection == nil then return false end
+    local m = g_currentMission
+    if m == nil or type(m.getHasPlayerPermission) ~= "function" then return false end
+    local ok, allowed = pcall(m.getHasPlayerPermission, m, hirePermission(), connection, farmId)
+    return ok and allowed == true
+end
+
+--- SERVER, NetworkSync route: the connection of the user NetworkSync resolved, or nil when the user
+--- or its connection does not resolve.
+---@param userId number|nil
+---@return table|nil
+function WorkerManager.connectionOfUser(userId)
+    local m = g_currentMission
+    local um = m ~= nil and m.userManager or nil
+    if userId == nil or um == nil or type(um.getUserByUserId) ~= "function" then return nil end
+    local ok, user = pcall(um.getUserByUserId, um, userId)
+    if not ok or user == nil or type(user.getConnection) ~= "function" then return nil end
+    local ok2, connection = pcall(user.getConnection, user)
+    if not ok2 then return nil end
+    return connection
+end
+
+--- CLIENT UI. Does the local player hold the hire right? A player without it sees no Hire or Fire
+--- button; the server refuses their requests either way. True when the engine call is not there or
+--- fails (the server decides). Also callable on a manager (mgr:localPlayerMayHire()) by another mod.
+---@return boolean
+function WorkerManager.localPlayerMayHire()
+    local m = g_currentMission
+    if m == nil or type(m.getHasPlayerPermission) ~= "function" then return true end
+    local ok, allowed = pcall(m.getHasPlayerPermission, m, hirePermission())
+    if not ok then return true end
+    return allowed ~= false
+end
+
 function WorkerManager:assignWorker(uuid, vehicleUniqueId)
     WCNetwork_SendCommand(WCCommand.ASSIGN, uuid or 0, 0, vehicleUniqueId or "", 0)
 end

@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
 -- WC-155 (R-155, decided on #165): overtime is removed. A helper bills the same rate for
 -- every operating hour. Before, calculateLaborCost took a "daily hours" counter and billed
 -- the part above 8 hours at x1.5 (a graduated premium: at 10 counted hours the cost rose

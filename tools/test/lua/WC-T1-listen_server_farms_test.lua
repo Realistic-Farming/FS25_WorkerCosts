@@ -1,4 +1,4 @@
---!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
+--!load: tools/test/lua/f282_environment_model.lua, src/settings/Settings.lua, src/WorkerRoster.lua, src/WorkerSystem.lua, src/WorkerWageDebt.lua, src/WorkerWagePremiums.lua, src/WorkerListenHost.lua
 -- WC-T1: a listen server bills every farm's helpers. The addMoney hook drops the game's
 -- own helper fee (MoneyType.AI) for every farm, but getActiveWorkers skipped every job
 -- of a farm other than the local player's farm whenever this machine had a farm. On a
@@ -21,13 +21,14 @@
 --   A  daily mode on a listen host: farm 2 is billed to farm 2
 --   B  the host's screens and notices keep to the host's farm
 --   C  monthly mode on a listen host: farm 2's part is paid when the bill is made
---   D  the host's Decline puts the 20% on the host's next part only
+--   D  the host's Decline is a debt of the host's farm (one 20% late charge), as for any farm
 --   E  a spectator host pays every farm's part when the bill is made
 --   F  single player and dedicated server are unchanged
 --   G  jobs of the spectator farm or an invalid farm stay unbilled
 --   H  only farm 2 worked: its part is paid, and the host gets no dialog
---   I  the host declines as farm 1, then joins farm 2: the 20% stays with farm 1
---   J  the declining farm survives a save and load; an older save keeps today's rule
+--   I  the host declines as farm 1, then joins farm 2: the debt stays with farm 1
+--   J  a Decline is not a flag any more (no declining farm is saved); an older save keeps today's rule
+--   K  a Decline that no farm can owe (the host changed farm): the next-bill 20% stays with farm 1
 
 local HOUR = F282Env.HOUR
 local RATE = 2400
@@ -113,6 +114,11 @@ local function paid(farmId)
         if c.farmId == farmId then t = t - c.amount end
     end
     return t
+end
+
+--- What a farm owes now (0 when nothing): the unpaid-wage debt of WC-166.
+local function owed(sys, farmId)
+    return (sys:getWageDebt(farmId)) or 0
 end
 
 local function noticeAbout(name)
@@ -241,17 +247,22 @@ do
     if d then d.decline() end
     T.eq("D1 the host's Decline leaves farm 2's paid part paid", paid(2), pay(16))
     T.eq("D2 the host's Decline charges the host nothing now", paid(1), 0)
-    T.eq("D3 the host's rows go back to the host's book", sys:_baseAccrualAggregate(), pay(16))
+    T.eq("D3 the host's Decline is a debt of the host's farm: the bill plus one 20% late charge",
+        owed(sys, 1), math.floor(pay(16) * 1.20))
+    T.eq("D3b the host's rows do not go back to the book (the debt holds them)", sys:_baseAccrualAggregate(), 0)
+    T.eq("D3c farm 2 owes nothing (its part was paid when the bill was made)", owed(sys, 2), 0)
     T.eq("D4 no farm-2 rows come back", sys.monthlyCosts[2], nil)
     hours(sys, 24)                         -- the next day: both farms work and are accrued
     sys:triggerMonthlySalaryDialog(4)
     T.eq("D5 farm 2's next part is paid without the 20% (the host declined, not farm 2)",
         paid(2), pay(16) + pay(24))
     local d2 = dialogCalls[2]
-    T.eq("D6 the host's next part carries the 20% on both months' rows",
-        d2 and d2.total, math.floor(pay(16) * 1.20) + math.floor(pay(24) * 1.20))
+    T.eq("D6 the host's next part is the new day's rows only: no second 20% (the debt has it)",
+        d2 and d2.total, pay(24))
     if d2 then d2.pay() end
-    T.eq("D7 the host pays its part with the 20%", paid(1), math.floor(pay(16) * 1.20) + math.floor(pay(24) * 1.20))
+    T.eq("D7 the host pays its new part without the 20%", paid(1), pay(24))
+    T.eq("D8 the debt is still the one late charge", owed(sys, 1), math.floor(pay(16) * 1.20))
+    T.eq("D9 no next-bill flag is left", sys.declinedLastMonth, false)
 end
 
 -- ══════════════════════════════════════════════════════════════════════════
@@ -287,8 +298,10 @@ do
     if dialogCalls[1] then dialogCalls[1].decline() end
     hours(sys, 24)
     sys:triggerMonthlySalaryDialog(4)
-    T.eq("F3b single player: a Decline still adds the 20% to the next bill, as before",
-        dialogCalls[2] and dialogCalls[2].total, math.floor(pay(16) * 1.20) + math.floor(pay(24) * 1.20))
+    T.eq("F3b single player: a Decline is a debt (the bill plus the 20%), the same rule as on a listen host",
+        owed(sys, 1), math.floor(pay(16) * 1.20))
+    T.eq("F3c single player: the next bill is the new day's rows only, with no second 20%",
+        dialogCalls[2] and dialogCalls[2].total, pay(24))
 end
 do
     world("dedicated")
@@ -359,12 +372,14 @@ do
     hours(sys, 16)
     sys:triggerMonthlySalaryDialog(3)
     if dialogCalls[1] then dialogCalls[1].decline() end
-    T.eq("I1 [reached] the decline is farm 1's", sys.declinedFarmId, 1)
+    T.eq("I1 [reached] the decline is farm 1's debt", owed(sys, 1), math.floor(pay(16) * 1.20))
+    T.eq("I1b no declining farm is kept (the debt is the record)", sys.declinedFarmId, nil)
     localFarm = 2                          -- the host's player joins farm 2
     hours(sys, 24)                         -- both farms work another day
     sys:triggerMonthlySalaryDialog(4)
-    T.eq("I2 farm 1, which declined, is paid with the 20% when the bill is made (it is now another farm)",
-        paid(1), math.floor(pay(16) * 1.20) + math.floor(pay(24) * 1.20))
+    T.eq("I2 farm 1, which declined, is paid without a second 20% when the bill is made (it is now another farm)",
+        paid(1), pay(24))
+    T.eq("I2b farm 1's debt stays on farm 1's book", owed(sys, 1), math.floor(pay(16) * 1.20))
     local d = dialogCalls[2]
     T.eq("I3 the host's dialog now lists farm 2's part", d and d.entries[1] and d.entries[1].farmId, 2)
     T.eq("I4 farm 2's part (this day's work; its first month was paid at bill 3), with no 20% in the dialog",
@@ -438,17 +453,18 @@ do
     sys:triggerMonthlySalaryDialog(3)
     if dialogCalls[1] then dialogCalls[1].decline() end
     T.eq("J1 [reached] the save is written", sys:saveMonthlyState(INFO), true)
-    T.eq("J2 the save holds the declining farm", DISK[FILE] and DISK[FILE][WorkerSystem.MONTHLY_SAVE_ROOT .. "#declinedFarmId"], 1)
+    T.eq("J2 the save holds no declining farm (the Decline is a debt, saved in the debt file)",
+        DISK[FILE] and DISK[FILE][WorkerSystem.MONTHLY_SAVE_ROOT .. "#declinedFarmId"], -1)
     world("listen")                        -- a new session loads the save
     local sys2 = system({ monthly = true })
     sys2:loadMonthlyState(INFO)
-    T.eq("J3 the load restores the decline flag", sys2.declinedLastMonth, true)
-    T.eq("J4 the load restores the declining farm", sys2.declinedFarmId, 1)
+    T.eq("J3 the load restores no decline flag", sys2.declinedLastMonth, false)
+    T.eq("J4 the load restores no declining farm", sys2.declinedFarmId, nil)
     localFarm = 2                          -- the host loads as farm 2
     hours(sys2, 16)
     sys2:triggerMonthlySalaryDialog(4)
-    T.eq("J5 after the load farm 1 still takes the 20% (paid when the bill is made)",
-        paid(1), math.floor(pay(16) * 1.20) + math.floor(pay(16) * 1.20))
+    T.eq("J5 after the load farm 1's new part is paid with no 20% when the bill is made",
+        paid(1), pay(16))
     T.eq("J6 after the load farm 2's part has no 20%", dialogCalls[1] and dialogCalls[1].total, pay(16))
     T.eq("J6b [reached] farm 2's part waits for the host", sys2.pendingSalary ~= nil, true)
     sys2:saveMonthlyState(INFO)            -- saved with the dialog open
@@ -486,6 +502,60 @@ do
     sys:triggerMonthlySalaryDialog(3)
     T.eq("J10 listen host, older save: farm 2's part is paid without the 20%", paid(2), pay(16))
     T.eq("J11 listen host, older save: the host's part has the 20%", dialogCalls[1] and dialogCalls[1].total, math.floor(pay(16) * 1.20))
+end
+
+-- ══════════════════════════════════════════════════════════════════════════
+-- K. A DECLINE THAT NO FARM CAN OWE (the host's player changed farm while the dialog waited)
+--    The part of farm 1 is not a debt then (only the farm of the host's player can owe),
+--    so its rows go back to accrual and the old next-bill 20% stays with farm 1.
+-- ══════════════════════════════════════════════════════════════════════════
+do
+    world("listen")
+    local sys = system({ monthly = true })
+    hours(sys, 16)
+    sys:triggerMonthlySalaryDialog(3)
+    localFarm = 2                          -- the host's player joins farm 2 while the dialog waits
+    if dialogCalls[1] then dialogCalls[1].decline() end
+    T.eq("K1 [reached] farm 1's rows go back to the book, not into a debt", owed(sys, 1), 0)
+    T.eq("K2 the 20% stays with farm 1", sys.declinedFarmId, 1)
+    T.eq("K3 the flag is set", sys.declinedLastMonth, true)
+    hours(sys, 24)
+    sys:triggerMonthlySalaryDialog(4)
+    T.eq("K4 farm 1 is paid with the 20% when the bill is made",
+        paid(1), math.floor(pay(16) * 1.20) + math.floor(pay(24) * 1.20))
+    local d = dialogCalls[2]
+    T.eq("K5 the host's dialog (farm 2) has no 20%", d and d.total, pay(24))
+    T.eq("K6 the flag and the farm are cleared once the bill is made",
+        tostring(sys.declinedLastMonth) .. ":" .. tostring(sys.declinedFarmId), "false:nil")
+end
+do
+    world("listen")
+    local sys = system({ monthly = true })
+    hours(sys, 16)
+    sys:triggerMonthlySalaryDialog(3)
+    localFarm = 2
+    if dialogCalls[1] then dialogCalls[1].decline() end
+    T.eq("K7 [reached] the save is written", sys:saveMonthlyState(INFO), true)
+    T.eq("K8 the save holds the declining farm", DISK[FILE] and DISK[FILE][WorkerSystem.MONTHLY_SAVE_ROOT .. "#declinedFarmId"], 1)
+    world("listen")
+    localFarm = 2
+    local sys2 = system({ monthly = true })
+    sys2:loadMonthlyState(INFO)
+    T.eq("K9 the load restores the decline flag and the farm",
+        tostring(sys2.declinedLastMonth) .. ":" .. tostring(sys2.declinedFarmId), "true:1")
+    hours(sys2, 16)
+    sys2:triggerMonthlySalaryDialog(4)
+    T.eq("K10 after the load farm 1 takes the 20% (paid when the bill is made)",
+        paid(1), math.floor(pay(16) * 1.20) + math.floor(pay(16) * 1.20))
+    T.eq("K11 after the load farm 2's part has no 20%", dialogCalls[1] and dialogCalls[1].total, pay(16))
+    sys2:saveMonthlyState(INFO)            -- saved with the dialog open
+    world("listen")
+    localFarm = 2
+    local sys3 = system({ monthly = true })
+    sys3:loadMonthlyState(INFO)
+    local _, billAfterLoad = next(sys3.salaryBills)
+    local _, total = sys3:_billEntries(billAfterLoad or {})
+    T.eq("K12 after a second load farm 2's unpaid part is still quoted without the 20% (part flag saved)", total, pay(16))
 end
 
 T.summary()

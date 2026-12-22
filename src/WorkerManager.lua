@@ -1,7 +1,7 @@
 -- =========================================================
 -- FS25 Worker Costs Mod (version 1.0.4.0)
 -- =========================================================
--- Hourly or per-hectare wages for workers
+-- Hourly wages for workers
 -- =========================================================
 -- Author: TisonK
 -- =========================================================
@@ -209,6 +209,8 @@ function WorkerManager:onMissionLoaded()
             if fm ~= nil and type(fm.mergedFarms) == "table" and next(fm.mergedFarms) ~= nil then
                 self.workerSystem:remapMergedFarms(fm.mergedFarms)
             end
+            -- WC-T9: the day's unsettled wages from the save, billed at the next midnight.
+            WorkerUnsettledWages.load(self.workerSystem, g_currentMission.missionInfo, fm and fm.mergedFarms)
         end
     end
 
@@ -289,11 +291,31 @@ function WorkerManager:saveWorkerData(missionInfo)
     if self.hireHall then
         self.hireHall:save(missionInfo)
     end
+end
 
-    -- Monthly-salary accrual persists into its own isolated file so a mid-month
-    -- reload cannot drop wages owed (monthly mode settles once at month end).
-    if self.workerSystem then
-        self.workerSystem:saveMonthlyState(missionInfo)
+--- The wage books: the monthly-salary accrual and bills (workerMonthlySalary.xml) and
+--- the day's unsettled wages (WC-T9, workerUnsettledWages.xml). Written only from the
+--- career-save hook (main.lua), never from saveWorkerData, which roster commands also
+--- call mid-session. A mid-session write would put this session's money next to an
+--- older game save: after a quit without saving, the load would then bill hours that
+--- the older save also restores (twice), or carry accrual from a later time.
+function WorkerManager:saveWageBooks(missionInfo)
+    if self.workerSystem and g_currentMission and g_currentMission:getIsServer() then
+        -- Each book is saved on its own and a raise is logged, not rethrown. This runs inside
+        -- FSCareerMissionInfo.saveToXMLFile (main.lua), which the engine's SavegameController
+        -- calls without a pcall (SavegameController.lua:397): an error here would end the rest
+        -- of the game save. A book that failed is not written this save; the other one is.
+        local ws = self.workerSystem
+        -- Monthly-salary accrual persists into its own isolated file so a mid-month
+        -- reload cannot drop wages owed (monthly mode settles once at month end).
+        local ok, err = pcall(ws.saveMonthlyState, ws, missionInfo)
+        if not ok then
+            Logging.error("[Worker Costs] The monthly wage book was not saved: %s", tostring(err))
+        end
+        ok, err = pcall(WorkerUnsettledWages.save, ws, missionInfo)
+        if not ok then
+            Logging.error("[Worker Costs] The unsettled wages were not saved: %s", tostring(err))
+        end
     end
 end
 
@@ -433,7 +455,6 @@ function WorkerManager:getServerSnapshot()
     local settings   = self.settings
     local workerSys  = self.workerSystem
     local baseRate   = (settings and settings.getWageRate and settings:getWageRate()) or 0
-    local isHourly   = (settings and settings.costMode == Settings.COST_MODE_HOURLY) and true or false
 
     -- Aggregate "this month" accrued wages from the worker system. F223: monthlyCosts
     -- is now nested per farm, and frozen unpaid bills also carry owed base wages, so the
@@ -454,8 +475,10 @@ function WorkerManager:getServerSnapshot()
         recruits = {},
         finance = {
             baseRate        = baseRate,
-            isHourly        = isHourly,
-            costModeName    = (settings and settings.getCostModeName and settings:getCostModeName()) or "",
+            -- WC-T2: Hourly is the only cost mode. Both stay on the wire: FarmTablet's
+            -- Personnel app reads them, and shows "/ha" when isHourly is missing.
+            isHourly        = true,
+            costModeName    = "Hourly",
             wageLevelName   = (settings and settings.getWageLevelName and settings:getWageLevelName()) or "",
             monthAccrued    = math.floor(monthAccrued),
             estIntervalCost = (workerSys and workerSys.getEstimatedIntervalCost and workerSys:getEstimatedIntervalCost()) or 0,
@@ -471,7 +494,7 @@ function WorkerManager:getServerSnapshot()
         -- own file's (applyClientSnapshot applies them on a pure client).
         settings = {
             enabled              = settings ~= nil and settings.enabled ~= false,
-            costMode             = settings and settings.costMode or Settings.COST_MODE_HOURLY,
+            costMode             = Settings.COST_MODE_HOURLY,   -- WC-T2: the only cost mode
             wageLevel            = settings and settings.wageLevel or Settings.WAGE_LEVEL_MEDIUM,
             customRate           = settings and settings.customRate or 0,
             monthlySalaryEnabled = settings ~= nil and settings.monthlySalaryEnabled ~= false,
@@ -505,7 +528,7 @@ function WorkerManager:getServerSnapshot()
             -- Indicative per-worker rate: base * level-efficiency, then fatigue
             -- surcharge (Master and above are immune; a Legendary worker is never
             -- treated worse than a Master, matching the authoritative charge in
-            -- WorkerSystem:calculateLaborCost). Situational night/weather/overtime
+            -- WorkerSystem:calculateLaborCost). Situational night/weather
             -- multipliers are deliberately excluded, this is the steady-state rate.
             local fatigue     = w.fatigue or 0
             local levelFactor = WorkerSystem.LEVEL_WAGE_FACTOR[level] or 1.0
@@ -642,10 +665,11 @@ function WorkerManager:_sendAdminEditsToServer()
 end
 
 -- [MAINTENANCE row 290] What the server accepts for each admin key: the values the setters, the hub's defs
--- (SettingsHubBridge.lua:47-51) and the snapshot carry. NaN fails both customRate comparisons.
+-- (SettingsHubBridge.lua:47-50) and the snapshot carry. NaN fails both customRate comparisons. costMode is not a
+-- hub row any more (WC-T2): the setter, the snapshot and the file load all hold it at 1 (Hourly).
 WorkerManager.SETTING_CHECKS = {
     enabled              = function(v) return type(v) == "boolean" end,
-    costMode             = function(v) return v == Settings.COST_MODE_HOURLY or v == Settings.COST_MODE_PER_HECTARE end,
+    costMode             = function(v) return v == Settings.COST_MODE_HOURLY end,   -- WC-T2: Per Hectare (2) was removed
     wageLevel            = function(v) return v == Settings.WAGE_LEVEL_LOW or v == Settings.WAGE_LEVEL_MEDIUM or v == Settings.WAGE_LEVEL_HIGH end,
     customRate           = function(v) return type(v) == "number" and v >= 0 and v <= 1000 end,
     monthlySalaryEnabled = function(v) return type(v) == "boolean" end,
@@ -744,6 +768,74 @@ end
 
 function WorkerManager:fireWorker(uuid, farmId)
     WCNetwork_SendCommand(WCCommand.FIRE, uuid or 0, 0, "", farmId or localFarmId())
+end
+
+-- The farm's hire right (Farm.PERMISSION.HIRE_ASSISTANT). The engine gates its own helper hiring
+-- on it (the AI job classes, PlaceableHusbandryAnimalWorker.lua:218). FSBaseMission:getHasPlayerPermission
+-- (FSBaseMission.lua:2072) answers TRUE at once for a nil connection (the host's own call), a local
+-- connection and a master user, so the server side never hands it nil: a remote sender always has
+-- a connection, and one that does not resolve is refused.
+local function hirePermission()
+    return (Farm ~= nil and Farm.PERMISSION ~= nil and Farm.PERMISSION.HIRE_ASSISTANT) or "hireAssistant"
+end
+
+--- SERVER. May the sender behind this connection hire and fire for farm `farmId`? Fails closed: no
+--- connection, no engine call, a failing call or any answer other than true is a no.
+---@param connection table|nil the sender's connection
+---@param farmId number the sender's own farm, already resolved from the connection or the user
+---@return boolean
+function WorkerManager.senderMayHire(connection, farmId)
+    if connection == nil then return false end
+    local m = g_currentMission
+    if m == nil or type(m.getHasPlayerPermission) ~= "function" then return false end
+    local ok, allowed = pcall(m.getHasPlayerPermission, m, hirePermission(), connection, farmId)
+    return ok and allowed == true
+end
+
+--- SERVER, NetworkSync route: the connection of the user NetworkSync resolved, or nil when the user
+--- or its connection does not resolve.
+---@param userId number|nil
+---@return table|nil
+function WorkerManager.connectionOfUser(userId)
+    local m = g_currentMission
+    local um = m ~= nil and m.userManager or nil
+    if userId == nil or um == nil or type(um.getUserByUserId) ~= "function" then return nil end
+    local ok, user = pcall(um.getUserByUserId, um, userId)
+    if not ok or user == nil or type(user.getConnection) ~= "function" then return nil end
+    local ok2, connection = pcall(user.getConnection, user)
+    if not ok2 then return nil end
+    return connection
+end
+
+--- SERVER. Does this roster command need the sender's farm hire right? Hire and fire spend the farm's money;
+--- assign, unassign, Trusted and the pool refresh change the one roster every farm draws from, so a member the
+--- farm manager has not given the right is refused all six. An unknown action is not asked about: it applies
+--- nothing.
+---@param action number a WCCommand
+---@return boolean
+function WorkerManager.commandNeedsHireRight(action)
+    return action == WCCommand.HIRE or action == WCCommand.FIRE or action == WCCommand.ASSIGN
+        or action == WCCommand.UNASSIGN or action == WCCommand.SET_TRUSTED or action == WCCommand.REFRESH_POOL
+end
+
+--- The words a refusal line uses for a command: hire and fire name the money, the others name the roster.
+---@param action number a WCCommand
+---@return string
+function WorkerManager.commandRefusalLabel(action)
+    if action == WCCommand.HIRE or action == WCCommand.FIRE then return "hire or fire" end
+    return "manage workers"
+end
+
+--- CLIENT UI. Does the local player hold the hire right? A player without it sees no Hire or Fire
+--- button; the server refuses their requests either way. True when the engine call is not there or
+--- fails (the server decides). Also callable on a manager (mgr:localPlayerMayHire()) by another mod.
+---@return boolean
+function WorkerManager.localPlayerMayHire()
+    local m = g_currentMission
+    if m == nil or type(m.getHasPlayerPermission) ~= "function" then return true end
+    local ok, allowed = pcall(m.getHasPlayerPermission, m, hirePermission())
+    if not ok then return true end
+    return allowed ~= false
 end
 
 function WorkerManager:assignWorker(uuid, vehicleUniqueId)

@@ -27,6 +27,13 @@ local _subnavSeeded = false
 -- BUILD 22:42 (George CLOSED DESIGN 21:26): the roster snapshot behind the last paint, so a
 -- Hire / Fire click on row n resolves to the entry that was on that row when it was clicked.
 local _lastSnap = nil
+
+--- Does the local player hold the farm's hire right (Farm.PERMISSION.HIRE_ASSISTANT)? A player without it sees no
+--- Hire or Fire button and the click does nothing; the server refuses their requests either way.
+local function localMayHire()
+    if WorkerManager == nil or type(WorkerManager.localPlayerMayHire) ~= "function" then return true end
+    return WorkerManager.localPlayerMayHire() ~= false
+end
 local CREW_ROWS = 8      -- roster rows 1-8: crew (wcBtnFire1..8)
 local RECRUIT_ROWS = 4   -- roster rows 11-14: recruits (wcBtnHire1..4); row 9 blank, row 10 title
 
@@ -172,9 +179,9 @@ end
 --- three per-page keys it replaces; none of them live in the translation files).
 local function paintSideInfo(container)
     local howTo = tr("rf_pda_side_info_wc",
-        "Worker Costs\n\nLeft: AI pay on/off, Hourly or Per hectare, Wage Level, notices, salary; the rate and Reset under them. Escape on the salary dialog = Pay (not defer).\nRight: status, active AI, next settle, hires left, cost per worker, interval total, month and estimate, crew; the crew board (status, pinned, trusted, level, fatigue) below.\nHire and Fire with the buttons beside the crew and recruit rows. Assign in Farm Tablet.")
+        "Worker Costs\n\nLeft: AI pay on/off, Wage Level (hourly), notices, salary; the rate and Reset under them. Escape on the salary dialog = Pay (not defer).\nRight: status, active AI, next settle, hires left, cost per worker, interval total, month and estimate, crew; the crew board (status, pinned, trusted, level, fatigue) below.\nHire and Fire with the buttons beside the crew and recruit rows. Assign in Farm Tablet.")
     local about = tr("rf_pda_side_info_wc_about",
-        "About: Midnight settle (fair 1x-120x). Settings per save; MP follows host.\nClients wait for host sync. Wage Level scales Hourly / Per hectare.\nPro-Staff links show when loaded.")
+        "About: Midnight settle (fair 1x-120x). Settings per save; MP follows host.\nClients wait for host sync. Wage Level sets the hourly rate.\nPro-Staff links show when loaded.")
     local body = howTo .. "\n\n" .. about
     local shell = findDescendant(container, "wcSideInfoShell")
     local bodyEl = findDescendant(container, "wcSideInfoBody")
@@ -394,10 +401,11 @@ end
 local function paintRosterButtons(container, snap)
     local workers = (snap and snap.workers) or {}
     local recruits = (snap and snap.recruits) or {}
+    local mayHire = localMayHire()
     for i = 1, CREW_ROWS do
         local el = findDescendant(container, "wcBtnFire" .. i)
         local w = workers[i]
-        local on = snap ~= nil and w ~= nil and w.uuid ~= nil
+        local on = mayHire and snap ~= nil and w ~= nil and w.uuid ~= nil
         setVis(el, on)
         if on then
             setChipBtn(el, tr("wc_rf_pda_btn_fire", "Fire"), true, false)
@@ -405,7 +413,7 @@ local function paintRosterButtons(container, snap)
     end
     for s = 1, RECRUIT_ROWS do
         local el = findDescendant(container, "wcBtnHire" .. s)
-        local on = snap ~= nil and recruits[s] ~= nil
+        local on = mayHire and snap ~= nil and recruits[s] ~= nil
         setVis(el, on)
         if on then
             setChipBtn(el, tr("wc_rf_pda_btn_hire", "Hire"), true, false)
@@ -484,7 +492,37 @@ local function yesNoTexts()
     return { tr("ui_off", "Off"), tr("ui_on", "On") }
 end
 
+-- WC-T2: the shared PDA page is built from the RfPdaMenuPage.xml of the suite mod that
+-- creates it first, and every copy still has the Cost Mode row (wcWageLblMode,
+-- wcOptCostMode). Hourly is the only cost mode, so the row is hidden, and the four rows
+-- under it move up one row. The step is read from the layout (the Cost Mode row to the
+-- Wage Level row). After the move the two rows are at the same height, so the step is 0
+-- and a later open moves nothing; a page that another mod builds again moves once.
+local WAGE_ROWS_UNDER_MODE = { "wcWageLblLevel", "wcOptWageLevel", "wcWageLblNotify", "wcOptNotifications",
+    "wcWageLblDebug", "wcOptDebugMode", "wcWageLblSalary", "wcOptMonthlySalary" }
+
+local function hideCostModeRow(container)
+    local lblMode = findDescendant(container, "wcWageLblMode")
+    setVis(lblMode, false)
+    setVis(findDescendant(container, "wcOptCostMode"), false)
+    local lblLevel = findDescendant(container, "wcWageLblLevel")
+    if lblMode == nil or lblLevel == nil or type(lblMode.position) ~= "table" or type(lblLevel.position) ~= "table" then
+        return
+    end
+    local step = lblMode.position[2] - lblLevel.position[2]
+    if step == 0 then
+        return
+    end
+    for _, id in ipairs(WAGE_ROWS_UNDER_MODE) do
+        local el = findDescendant(container, id)
+        if el ~= nil and type(el.position) == "table" and type(el.setPosition) == "function" then
+            el:setPosition(el.position[1], el.position[2] + step)
+        end
+    end
+end
+
 local function syncWageWidgets(container)
+    hideCostModeRow(container)
     local mgr = getMgr()
     local settings = mgr and mgr.settings
     if settings == nil then
@@ -496,14 +534,12 @@ local function syncWageWidgets(container)
     end
 
     local optEnabled = findDescendant(container, "wcOptEnabled")
-    local optCostMode = findDescendant(container, "wcOptCostMode")
     local optWageLevel = findDescendant(container, "wcOptWageLevel")
     local optNotifications = findDescendant(container, "wcOptNotifications")
     local optDebugMode = findDescendant(container, "wcOptDebugMode")
     local optMonthlySalary = findDescendant(container, "wcOptMonthlySalary")
 
     setText(findDescendant(container, "wcWageLblEnabled"), tr("wc_enabled_short", "Enable Mod"))
-    setText(findDescendant(container, "wcWageLblMode"), tr("wc_label_cost_mode", "Cost Mode"))
     setText(findDescendant(container, "wcWageLblLevel"), tr("wc_label_wage_level", "Wage Level"))
     setText(findDescendant(container, "wcWageLblNotify"), tr("wc_notifications_short", "Notifications"))
     setText(findDescendant(container, "wcWageLblDebug"), tr("wc_debug_short", "Debug Mode"))
@@ -514,15 +550,8 @@ local function syncWageWidgets(container)
         optEnabled:setTexts(yesNoTexts())
         if optEnabled.setState then optEnabled:setState(settings.enabled and 2 or 1, false) end
     end
-    if optCostMode and optCostMode.setTexts then
-        optCostMode:setTexts({
-            tr("wc_costmode_1", "Hourly"),
-            tr("wc_costmode_2", "Per Hectare"),
-        })
-        if optCostMode.setState then optCostMode:setState(settings.costMode, false) end
-    end
     if optWageLevel and optWageLevel.setTexts then
-        local unit = (settings.costMode == Settings.COST_MODE_PER_HECTARE) and "ha" or "h"
+        local unit = "h"
         local rates = { 15, 25, 40 }
         local texts = {}
         for i = 1, 3 do
@@ -552,33 +581,22 @@ local function syncWageWidgets(container)
     -- [MAINTENANCE row 290] The admin options are the server's: locked for a client whose user is not master,
     -- after setTexts/setState (a MultiTextOption may reset its disabled state in updateContentElement).
     local locked = not Settings.canEditAdminSettings()
-    for _, opt in ipairs({ optEnabled, optCostMode, optWageLevel, optMonthlySalary }) do
+    for _, opt in ipairs({ optEnabled, optWageLevel, optMonthlySalary }) do
         if opt ~= nil and type(opt.setDisabled) == "function" then opt:setDisabled(locked) end
     end
 
     local rate = settings:getWageRate()
-    if settings.costMode == Settings.COST_MODE_HOURLY then
-        setText(findDescendant(container, "wcWageBigRate"), formatMoney(rate) .. " / h")
-    else
-        setText(findDescendant(container, "wcWageBigRate"), formatMoney(rate) .. " / ha")
-    end
+    setText(findDescendant(container, "wcWageBigRate"), formatMoney(rate) .. " / h")
     setText(findDescendant(container, "wcWageRateLabel"), settings:getWageLevelName())
     setText(findDescendant(container, "wcWagePayInterval"),
         labeled(tr("wc_label_pay_interval", "Pay Interval"), "24 h"))
     -- Esc MaxLines 5: short densify help + ESC-pays (copy only; no dialog mutate).
     local escPays = tr("wc_rf_pda_esc_pays",
         "Closing the salary dialog with Escape pays the salary (same as Pay). It does not defer.")
-    if settings.costMode == Settings.COST_MODE_HOURLY then
-        setText(findDescendant(container, "wcWageHelpBody"),
-            tr("wc_rf_pda_wage_help",
-                "Hourly: fixed rate per active worker hour. Wage Level sets the rate. Settles at midnight.")
-                .. "\n" .. escPays)
-    else
-        setText(findDescendant(container, "wcWageHelpBody"),
-            tr("wc_rf_pda_wage_help_ha",
-                "Per hectare: billed by area worked since last settle. Wage Level sets the rate. Settles at midnight.")
-                .. "\n" .. escPays)
-    end
+    setText(findDescendant(container, "wcWageHelpBody"),
+        tr("wc_rf_pda_wage_help",
+            "Hourly: fixed rate per active worker hour. Wage Level sets the rate. Settles at midnight.")
+            .. "\n" .. escPays)
     -- BUILD 00:06: Reset is an overlay chip (RF_CsPivotBtn, no SPACE); the label rides the chip.
     setChipBtn(findDescendant(container, "wcBtnWageReset"), tr("button_reset", "Reset"), true, false)
 
@@ -603,7 +621,6 @@ function WcRfPdaGuest.onWageOptionChanged(container)
     end
 
     local optEnabled = findDescendant(container, "wcOptEnabled")
-    local optCostMode = findDescendant(container, "wcOptCostMode")
     local optWageLevel = findDescendant(container, "wcOptWageLevel")
     local optNotifications = findDescendant(container, "wcOptNotifications")
     local optDebugMode = findDescendant(container, "wcOptDebugMode")
@@ -614,9 +631,6 @@ function WcRfPdaGuest.onWageOptionChanged(container)
     local canAdmin = Settings.canEditAdminSettings()
     if canAdmin and optEnabled and optEnabled.getState then
         settings.enabled = (optEnabled:getState() == 2)
-    end
-    if canAdmin and optCostMode and optCostMode.getState and settings.setCostMode then
-        settings:setCostMode(optCostMode:getState())
     end
     if canAdmin and optWageLevel and optWageLevel.getState and settings.setWageLevel then
         settings:setWageLevel(optWageLevel:getState())
@@ -660,8 +674,7 @@ local function paintWorkers(container, lightOnly)
 
     -- BUILD 18:26: wcStatsMode / wcStatsWage are gone; the wage MTOs on the same page carry them.
     local rate = settings:getWageRate()
-    local intervalHrs = (WorkerSystem and WorkerSystem.BILLED_HOURS_PER_DAY) or 0.5
-    local isHourly = (settings.costMode == Settings.COST_MODE_HOURLY)
+    local intervalHrs = (ws.getOperatingHoursPerGameDay and ws:getOperatingHoursPerGameDay()) or 0.5
     local activeWorkers = ws:getActiveWorkers()
     local activeCount = #activeWorkers
 
@@ -701,15 +714,9 @@ local function paintWorkers(container, lightOnly)
     -- Stage-7 Workers finance: billed actives interval cost (not month; month is Dashboard).
     if activeCount > 0 then
         local total = ws:getEstimatedIntervalCost(activeCount)
-        if isHourly then
-            setText(findDescendant(container, "wcStatsCostPer"),
-                labeled(tr("wc_label_cost_per_worker", "Cost / Worker"),
-                    formatMoney(math.floor(rate * intervalHrs))))
-        else
-            setText(findDescendant(container, "wcStatsCostPer"),
-                labeled(tr("wc_label_cost_per_worker", "Cost / Worker"),
-                    formatMoney(math.floor(total / activeCount))))
-        end
+        setText(findDescendant(container, "wcStatsCostPer"),
+            labeled(tr("wc_label_cost_per_worker", "Cost / Worker"),
+                formatMoney(math.floor(rate * intervalHrs))))
         setText(findDescendant(container, "wcStatsTotal"),
             labeled(tr("wc_label_total_interval_cost", "Total Interval"), formatMoney(total)))
     else
@@ -736,7 +743,7 @@ function WcRfPdaGuest.onHire(container, n)
     local mgr = getMgr()
     local snap = _lastSnap
     local r = snap ~= nil and snap.recruits ~= nil and snap.recruits[tonumber(n) or 0] or nil
-    if mgr == nil or type(mgr.hireWorker) ~= "function" or r == nil then
+    if mgr == nil or type(mgr.hireWorker) ~= "function" or r == nil or not localMayHire() then
         return
     end
     pcall(mgr.hireWorker, mgr, tonumber(r.slot) or 1, nil)
@@ -750,7 +757,7 @@ function WcRfPdaGuest.onFire(container, n)
     local mgr = getMgr()
     local snap = _lastSnap
     local w = snap ~= nil and snap.workers ~= nil and snap.workers[tonumber(n) or 0] or nil
-    if mgr == nil or type(mgr.fireWorker) ~= "function" or w == nil or w.uuid == nil then
+    if mgr == nil or type(mgr.fireWorker) ~= "function" or w == nil or w.uuid == nil or not localMayHire() then
         return
     end
     pcall(mgr.fireWorker, mgr, w.uuid, nil)

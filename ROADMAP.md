@@ -75,3 +75,89 @@
 
 - [x] With one day per month the month changes at midnight, often while the player sleeps, and the salary dialog opened during sleep. The game restores normal controls on wake-up only when no dialog is on top, so after Pay or Decline the player was left with no controls (only the console). While the player sleeps the dialog is now held, and it opens on the first frame after waking. Found by Tyson in play, 2026-10-15.
 - The in-game check is TESTING row 587. Design origin none.
+
+## 2026-12-03: the night and rain premiums apply to the hours worked
+
+- [x] The night premium (x1.25) and the rain premium (x1.15) now apply to the hours a helper works at night or in the rain. Before, the bill read the sun and the rain at midnight, when it is made, so every day was billed as night work, and the rain premium was the rain at 00:00. A helper that works only in daylight and dry weather now pays the base rate. Night work and rain work still pay the premium.
+- [x] Tests: `WC-T4-premium_at_work_time_test.lua` (21 rows; 14 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_t4_premium_at_work_time.py`, 11 of 11 killed; full suite 381 rows pass.
+
+## 2026-12-03: wages worked before midnight survive a save and load
+
+- [x] The hours a helper worked since the last midnight are now kept when the game is saved, and billed at the next midnight after a load. Before, a save, quit and load before midnight dropped them, so that work was never billed. The wage books (the monthly salary file and the new unsettled-wages file) are now written only by the game save, not by roster commands during play, so a quit without saving cannot bill the same hours twice.
+- [x] Tests: `WC-T9-save_unsettled_wages_test.lua` (22 rows); mutation battery `tools/test/mutate_wc_t9_save_unsettled_wages.py`, 11 of 11 killed (M1 is the code before this change); full suite 382 rows pass.
+- [~] Not proved: multiplayer and a dedicated server.
+
+## 2026-12-10: helpers bill the operating hour (the clock only)
+
+- [x] A helper job is billed for each real hour that it runs (the operating hour), no longer 0.5 hours for each game day. The bill is still made at midnight on the game calendar. Before, the same job cost more at every higher time scale although the vehicle works the same real time. Decided for AI helper usage only (Realistic-Farming/FS25_TimeGuard#11, Worker Costs #165); what a player or a farm earns or pays per game hour stays on the game calendar.
+- [x] Tests: `WC-165-operating_hour_test.lua` (19 rows; 16 fail with the `development` `WorkerSystem.lua`); five rows of `RSF-F282-backwards_clock_test.lua` changed (a clock set by the console is no work); mutation battery `tools/test/mutate_wc165_operating_hour.py`, 15 of 15 killed.
+- [ ] Not decided and not in this change: the wage level, overtime, AutoDrive billing and which jobs are free.
+
+## 2026-12-10: NPC Favor's own jobs are not billed
+
+- [x] A neighbour's field work from NPC Favor runs as an AI job on a real farm (it borrows the farm so that the job can own the field) and sets its own price getter on the job to 0. That only stopped the game's own fee. Worker Costs bills by the job's farm, so the borrowed farm paid wages for the neighbour's work. Such a job is not billed now. A job class priced at 0 for another reason (Courseplay at a 0% wage) is still billed.
+- [x] Tests: `WC-NPC-own_jobs_not_billed_test.lua` (15 rows; 9 fail with the `development` `WorkerSystem.lua`, and the rest stops on a Lua error); mutation battery `tools/test/mutate_npc_own_jobs.py`, 13 of 13 killed.
+
+## 2026-12-07: the Per Hectare cost mode is removed (#167)
+
+- [x] Hourly is the only cost mode. Per Hectare charged nothing: it read the worked area from `job:getLastHa()`, which no FS25 job has, and Worker Costs still dropped the game's own helper fee. A change to it just before midnight also made the day's hourly wages free.
+- [x] A save that had Per Hectare loads as Hourly, with one log line and one notice. The next settings save writes Hourly. No screen shows the Cost Mode row any more (Wage Settings tab, General Settings, the Realistic Farming page, SettingsHub). The console command `WorkerCostsSetCostMode` stays and changes nothing.
+- [x] Tests: `WC-T2-remove_per_hectare_test.lua` (40 rows; 29 fail with the `development` code); MAINT-271, MAINT-290 and WC-T4 reworked; mutation battery `tools/test/mutate_wc_t2_remove_per_hectare.py`, 26 of 26 killed; full suite 445 rows pass.
+- [x] In game, single player: `development` 9 passed and 9 failed, this change 18 of 18 (the Realistic Farming page built by another suite mod) and 17 of 17 (built by Worker Costs alone).
+- [~] Not proved: multiplayer and a dedicated server.
+
+## 2026-12-06: a listen server bills the helpers of every farm (#163)
+
+- [x] On a listen server (a player hosts, others join), the AI helpers of the farms other than the host's farm cost nothing: the mod removed the game's helper fee for every farm but billed only the host's farm. Each farm's helpers are now billed to that farm, daily or monthly. Another farm's helper is billed with no roster level or fatigue (the roster binds only the host's helpers there; a dedicated server binds every farm's). Single player and a dedicated server are unchanged.
+- [x] What the host sees stays the host's farm: the worker list, the Month figure, the HUD notices and the salary dialog. In monthly mode another farm's part is paid when the bill is made (its players see no dialog), and the 20% after a Decline goes only to the farm that declined. A listen host does not bill a job under the id of a farm that does not exist.
+- [x] Tests: `WC-T1-listen_server_farms_test.lua` (84 rows; 33 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_t1_listen_server_farms.py`, 28 of 28 killed; full suite 487 rows pass.
+- [~] Not proved: a real multiplayer session with a second player (one machine only). The in-game test forces a listen-host-like state in single player.
+
+## 2026-12-13: the roster wage line names the skill cut and the fatigue surcharge
+
+- [x] The worker file in the roster showed "Wage $25 -> $32 /h (+$7 skill)" for a tired Novice. Skill (the worker level) only lowers the rate; the extra was the fatigue surcharge. A rested Experienced worker below the base rate got no reason at all. The line now shows both parts with their sign, for example "(skill -$2, fatigue +$7)". The rates shown and the money charged do not change.
+- [x] Tests: `WC-wage-surcharge_label_entry_test.lua` (18 rows; 13 fail with the `development` panel); mutation battery `tools/test/mutate_wc_wage_surcharge_label.py`, 14 of 14 killed; full suite 562 rows pass.
+- [~] Not proved: in game (the line is panel text; the in-game harness cannot judge a drawn panel), multiplayer.
+
+## 2026-12-19: overtime is removed (R-155, decided on #165)
+
+- [x] The pay pipeline had a daily overtime step: the part of a helper's day above 8 counted hours billed at x1.5. The counter ran on the game clock (half an hour per game day), so it passed 8 only when the clock jumped 16 or more days inside one frame (a console set, a mod, a far sleep skip). Then every operating hour of that settlement paid up to 50 percent more. The step, its two constants and the counter are gone. The level discount, the fatigue surcharge, the night and rain premiums and the ProStaffCoOp factor are unchanged. A save of the older build with an overtime counter in `workerUnsettledWages.xml` still loads; the counter is not read, and a new save does not write one.
+- [x] Tests: `WC-155-no_overtime_test.lua` (15 rows; 9 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc155_no_overtime.py`, 12 of 12 killed; full suite 597 rows pass.
+
+## 2026-12-21: the monthly salary test command is removed, and a wage book that fails to save no longer stops the game save (#172)
+
+- [x] `WorkerCostsTestMonthlySalary` is removed. It wrote two fake workers into the real wage book under keys the book does not use (the book is `monthlyCosts[farmId][workerKey]`), so every reader of the book raised "attempt to index a number value" until the game was loaded again. It also ran the real month-end billing (it freezes the real accrual into a bill), which is why it is removed and not moved behind debug mode. Nothing referenced it.
+- [x] `WorkerManager:saveWageBooks` saves the monthly book and the unsettled wages one at a time and logs a failure instead of rethrowing it. It runs inside the career save hook, which the engine calls without a pcall (`SavegameController.lua:397`), so a raise there ended the rest of the game save. A book that failed is not written that save; the other one is.
+- [x] Tests: `WC-172-wage_book_save_guard_test.lua` (39 rows; 19 fail with the `development` sources); mutation battery `tools/test/mutate_wc172_wage_book_save_guard.py`, 11 of 11 killed; full suite 636 rows pass.
+- [~] Not proved: in game. What the engine does after an error in the hook is read from its scripts, not observed. The roster save in the same hook (`saveWorkerData`) is still not guarded.
+
+## 2026-12-21: hire and fire check the farm's hire right (#173)
+
+- [x] On the server, both routes (`WCWorkerCommandEvent:run` and the NetworkSync bridge's `chargedFarm`) now ask the engine's own rule, `FSBaseMission:getHasPlayerPermission`, for `Farm.PERMISSION.HIRE_ASSISTANT` after the farm check (new `WorkerManager.senderMayHire` and `WorkerManager.connectionOfUser`). A member the farm manager has not given the right can no longer spend the farm's money on signing costs and severance. A connection that does not resolve is refused, because the engine answers TRUE for a nil connection.
+- [x] The Esc page (`WcRfPdaGuest`) hides Hire and Fire from a player without the right, and a click from one does nothing (`WorkerManager.localPlayerMayHire`, which another mod can also call on the manager). The host's roster panel is unchanged: it works only on the server or in single player, where the player always holds the right.
+- [x] Tests: `WC-173-hire_fire_permission_test.lua` (65 rows, both routes end to end through the real transports; 33 rows fail with the `development` sources and 3 groups cannot run there); `engine_permission_model.lua` (the engine's rule, ported from `FSBaseMission.lua:2072`) is now part of `MAINT-117`'s world, whose rows are unchanged; mutation battery `tools/test/mutate_wc173_hire_fire_permission.py`, 22 of 22 killed; full suite 662 rows pass.
+- [~] Not proved: in game, a real multiplayer session with a member who lacks the right.
+- [ ] The Farm Tablet Personnel app is in its own repo and still shows Hire and Fire to every member; it can ask `mgr:localPlayerMayHire()`. Assign, unassign, Trusted and the pool refresh carry no farm and no right (the roster is one server-wide list); that is a decision, not part of this change.
+
+## 2026-12-21: assign, unassign, Trusted and the pool refresh check the farm's hire right
+
+- [x] On the server, both routes (`WCWorkerCommandEvent:run` and the NetworkSync bridge's `chargedFarm`) now ask for the sender's farm and the farm's hire right for all six roster commands, not only hire and fire. Before this, any member of any farm, a spectator included, could pin a worker to a vehicle, take the pin off, flip the Trusted flag or run the pool rotation. New `WorkerManager.commandNeedsHireRight` says which commands are asked about, and `WorkerManager.commandRefusalLabel` words the refusal line.
+- [x] The roster stays one shared list that every farm draws from: no per-worker farm, no model change and no save migration. The right that decides is the sender's own farm's, so a member of any farm who holds that farm's hire right can manage the shared roster.
+- [x] No change to the interface in this repo: the host's roster panel works only on the server or in single player, where the player always holds the right, and the Esc page has no assign, Trusted or refresh control.
+- [x] Tests: `WC-roster_actions_permission_test.lua` (81 rows, both routes end to end through the real transports; 35 rows fail with the `development` sources); mutation battery `tools/test/mutate_wc_roster_actions_permission.py`, 14 of 14 killed. The ten benches that load a changed file pass (369 rows); the whole suite was not rerun.
+- [~] Not proved: in game, a real multiplayer session with a member who lacks the right.
+- [ ] The Farm Tablet Personnel app is in its own repo and still offers assign, unassign and the pool refresh to every member (`PersonnelApp.lua:177`, `:193` and `:247`); it can ask `mgr:localPlayerMayHire()`.
+
+## 2026-12-21: the console roster commands go through the command channel
+
+- [x] `WorkerCostsAssign`, `WorkerCostsUnassign` and `WorkerCostsFire` looked the worker up in this machine's own roster and changed it directly (a fire also charged the severance), without the command channel the roster panel, the Esc page and the Personnel app use. They never asked for a farm or the farm's hire right, and on a client, whose own roster is empty, they only ever answered "No worker with id=N". They now read the worker from the roster snapshot (the live roster on the host or in single player, the host's mirror on a client) and send the change through `assignWorker`, `unassignWorker` and `fireWorker`.
+- [x] On the host or in single player the change applies at once, with the same answers as before. On a client a player without the farm's hire right is told so at the console and nothing is sent, a request that does go says it was sent and not that it worked, and the server checks the right again on both routes.
+- [x] Tests: `WC-console_roster_commands_test.lua` (48 rows, from the console through both real transports to the server's roster; 24 fail with the `development` sources); mutation battery `tools/test/mutate_wc_console_roster_commands.py`, 12 of 12 killed. The benches that load or sit beside the changed file pass (305 rows); the whole suite was not rerun.
+- [~] Not proved: in game, a real multiplayer session.
+- [ ] `WorkerCostsHire` already used the command API, but it reads the recruit pool from this machine's own roster object, which on a client is not the host's pool, so a name lookup there does not match the host's candidates. Not part of this change.
+
+## 2026-12-19: AutoDrive drivers bill the farm that owns the vehicle (R-155, decided on #165)
+
+- [x] An AutoDrive driver was free: AutoDrive's own fee (the game's helper money type, to the vehicle's owner farm) is dropped by the Worker Costs hook, and only AI jobs were listed as helpers. Now a vehicle whose AutoDrive state is active, with no running AI job on it, bills the base rate for each real hour, to the farm that owns the vehicle. The night and rain premiums and the ProStaffCoOp factor apply as for any helper; there is no roster worker, so no level discount or fatigue surcharge. Hourly is the only cost mode left, so the "hourly mode only" rule needs no gate.
+- [x] Tests: `WC-AD-autodrive_billing_test.lua` (37 rows; 23 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_ad_autodrive_billing.py`, 18 of 18 killed; full suite 618 rows pass.
+- [~] Not proved: a real multiplayer session with a second farm; AutoDrive versions other than the one installed on the test machine.

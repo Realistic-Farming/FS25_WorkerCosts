@@ -1,7 +1,7 @@
 -- =========================================================
 -- FS25 Worker Costs Mod (version 1.0.4.0)
 -- =========================================================
--- Hourly or per-hectare wages for workers
+-- Hourly wages for workers
 -- =========================================================
 -- Author: TisonK
 -- =========================================================
@@ -21,7 +21,7 @@ SettingsManager.defaultConfig = {
     wageLevel = 2,              -- 1=Low, 2=Medium, 3=High
     enabled = true,
     debugMode = false,
-    costMode = 1,               -- 1=Hourly, 2=Per Hectare
+    costMode = 1,               -- 1=Hourly, the only mode (a saved 2, the removed Per Hectare, loads as 1)
     showNotifications = true,
     customRate = 0,
     monthlySalaryEnabled = true -- end-of-month salary summary dialog

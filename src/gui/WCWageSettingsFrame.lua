@@ -40,19 +40,6 @@ function WCWageSettingsFrame:bindCallbacks()
         end
     end
 
-    if self.optCostMode then
-        self.optCostMode.onClickCallback = function(...)
-            if self._refreshing then return end
-            if g_WorkerManager and g_WorkerManager.settings then
-                g_WorkerManager.settings:setCostMode(self.optCostMode:getState())
-                g_WorkerManager.settings:save()
-                self:refreshRatePreview()
-                self:refreshHelpText()
-                self:refreshWageLevelOptions()   -- #83 re-unit the tier labels for the new strategy
-            end
-        end
-    end
-
     if self.optWageLevel then
         self.optWageLevel.onClickCallback = function(...)
             if self._refreshing then return end
@@ -117,19 +104,7 @@ function WCWageSettingsFrame:refresh()
         self.optEnabled:setState(settings.enabled and 2 or 1)
     end
 
-    if self.optCostMode then
-        if self.optCostMode.setTexts then
-            self.optCostMode:setTexts({
-                g_i18n:getText("wc_costmode_1"),
-                g_i18n:getText("wc_costmode_2"),
-            })
-        end
-        if self.optCostMode.setState then
-            self.optCostMode:setState(settings.costMode)
-        end
-    end
-
-    -- #83 Wage-level (Compensation Tier) labels are built with a mode-aware unit.
+    -- #83 Wage-level (Compensation Tier) labels carry the hourly unit.
     self:refreshWageLevelOptions()
 
     if self.optNotifications and self.optNotifications.setState then
@@ -156,21 +131,20 @@ end
 -- (MultiTextOptionElement.lua:639-640).
 function WCWageSettingsFrame:applyAdminLock()
     local locked = not Settings.canEditAdminSettings()
-    for _, opt in ipairs({ self.optEnabled, self.optCostMode, self.optWageLevel, self.optMonthlySalary }) do
+    for _, opt in ipairs({ self.optEnabled, self.optWageLevel, self.optMonthlySalary }) do
         if opt ~= nil and opt.setDisabled ~= nil then opt:setDisabled(locked) end
     end
 end
 
--- #83 Build the Compensation Tier option labels with a unit that tracks the active
--- Payment Strategy ($/h vs $/ha). The localized tier name is kept (the "(rate)" part
--- is stripped and rebuilt), and the unit matches the English format the big rate
--- display already uses — so the option no longer shows "/h" while in Per-Hectare mode.
+-- #83 Build the Compensation Tier option labels with the hourly unit. The localized
+-- tier name is kept (the "(rate)" part is stripped and rebuilt), and the unit matches
+-- the English format the big rate display already uses.
 function WCWageSettingsFrame:refreshWageLevelOptions()
     if self.optWageLevel == nil or self.optWageLevel.setTexts == nil then return end
     local settings = g_WorkerManager and g_WorkerManager.settings
     if settings == nil then return end
 
-    local unit  = (settings.costMode == Settings.COST_MODE_PER_HECTARE) and "ha" or "h"
+    local unit  = "h"   -- WC-T2: Hourly is the only cost mode
     local rates = { 15, 25, 40 }   -- Settings:getWageRate() per level (Low / Medium / High)
     local texts = {}
     for i = 1, 3 do
@@ -198,11 +172,7 @@ function WCWageSettingsFrame:refreshRatePreview()
     local rate = settings:getWageRate()
 
     if self.txtBigRate then
-        if settings.costMode == Settings.COST_MODE_HOURLY then
-            self.txtBigRate:setText((g_i18n and g_i18n:formatMoney(rate, 0, true, false) or tostring(rate)) .. " / h")
-        else
-            self.txtBigRate:setText((g_i18n and g_i18n:formatMoney(rate, 0, true, false) or tostring(rate)) .. " / ha")
-        end
+        self.txtBigRate:setText((g_i18n and g_i18n:formatMoney(rate, 0, true, false) or tostring(rate)) .. " / h")
     end
 
     if self.txtRateLabel then
@@ -215,18 +185,10 @@ function WCWageSettingsFrame:refreshRatePreview()
     end
 end
 
--- Update the Cost Structure help body to reflect the active cost mode
+-- Update the Cost Structure help body
 function WCWageSettingsFrame:refreshHelpText()
     if self.txtHelpBody == nil then return end
-    if g_WorkerManager == nil then return end
-    local settings = g_WorkerManager.settings
-    if settings == nil then return end
-
-    if settings.costMode == Settings.COST_MODE_HOURLY then
-        self.txtHelpBody:setText(g_i18n:getText("wc_help_body"))
-    else
-        self.txtHelpBody:setText(g_i18n:getText("wc_help_body_ha"))
-    end
+    self.txtHelpBody:setText(g_i18n:getText("wc_help_body"))
 end
 
 -- Reset button callback (wired from XML onClick)

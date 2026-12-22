@@ -119,8 +119,10 @@ function WorkerJobTracker:_onJobStarted(job, startFarmId)
     end
 
     -- Owning farm comes straight from the payload (plan §Phase 1: this replaces
-    -- re-deriving the farm via the manual filter that billing still uses).
-    -- Match billing's behaviour: only the local player's own jobs are tracked.
+    -- re-deriving the farm via the manual filter in getActiveWorkers).
+    -- Only the local player's own jobs are tracked when this machine has a farm. Billing
+    -- on a listen host covers every farm (WC-T1), so another farm's helper there bills
+    -- with no roster level or fatigue (TODO.md, 2026-12-06).
     local playerFarmId = g_currentMission.getFarmId and g_currentMission:getFarmId()
     if playerFarmId and playerFarmId ~= 0 and startFarmId and startFarmId ~= playerFarmId then
         return

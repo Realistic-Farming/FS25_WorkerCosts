@@ -173,3 +173,10 @@
 - [x] Bar `tools/test/lua/WC-console_roster_commands_test.lua` (48 rows), battery `tools/test/mutate_wc_console_roster_commands.py` (12 of 12).
 - [~] In game and multiplayer not tested.
 - [ ] `WorkerCostsHire` looks up the recruit pool on this machine's own roster object, not the host's pool. Not part of this change.
+
+## 2026-12-19: AutoDrive drivers bill the farm that owns the vehicle (R-155, decided on #165)
+
+- [x] `src/WorkerSystem.lua`: `getActiveWorkers` calls the new `_addAutoDriveWorkers`, which lists each vehicle whose `vehicle.ad.stateModule:isActive()` is true, that is the vehicle the state module names (a trailed harvester shares the tractor's state), and that has no running AI job (billed or not). The farm is `vehicle:getOwnerFarmId()` under the AI-job farm rules (no farm, spectator and invalid farms skipped; another farm's driver skipped on a machine with a farm, except when billing on a multiplayer server; a listen host bills a farm only when it exists).
+- [x] Bar `WC-AD-autodrive_billing_test.lua`; battery `tools/test/mutate_wc_ad_autodrive_billing.py`, 18 of 18.
+- [ ] A driver has no roster worker: no level discount, fatigue or XP. AutoDrive raises `onStartAutoDrive` and `onStopAutoDrive`, which a later change could use to bind one.
+- [ ] `getActiveWorkers` scans the vehicle list on every call (pallets and implements included). Not measured on a large save.

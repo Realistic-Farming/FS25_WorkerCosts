@@ -387,15 +387,9 @@ function WorkerSystem:getActiveWorkers(forBilling)
         return workers
     end
 
+    -- A missing AI system or job list is no jobs: the AutoDrive scan below does not depend on it.
     local aiSystem = g_currentMission.aiSystem
-    if not aiSystem or not aiSystem.getActiveJobs then
-        return workers
-    end
-
-    local activeJobs = aiSystem:getActiveJobs()
-    if not activeJobs then
-        return workers
-    end
+    local activeJobs = aiSystem and aiSystem.getActiveJobs and aiSystem:getActiveJobs() or {}
 
     -- job.isRunning is the correct running-state field (not job.isActive).
     -- Vehicle is accessed via job.vehicleParameter:getVehicle() on field-work jobs,
@@ -413,8 +407,11 @@ function WorkerSystem:getActiveWorkers(forBilling)
             playerFarmId = g_currentMission:getFarmId()
         end)
     end
+    local jobVehicles = {}   -- every vehicle with a running AI job, billed or not (an AutoDrive row never doubles it)
     for _, job in ipairs(activeJobs) do
         if job and job.isRunning then
+            local jobVehicle = WorkerSystem._jobVehicle(job)
+            if jobVehicle ~= nil then jobVehicles[jobVehicle] = true end
             local jobFarmId = job.startedFarmId
             local skip = false
             if self:_isRealFarmId(playerFarmId) and self:_isRealFarmId(jobFarmId) and jobFarmId ~= playerFarmId then
@@ -427,12 +424,7 @@ function WorkerSystem:getActiveWorkers(forBilling)
                 skip = true   -- WC-T1: a listen host bills another farm only when that farm exists
             end
             if not skip then
-                local vehicle = nil
-                if job.vehicleParameter and job.vehicleParameter.getVehicle then
-                    vehicle = job.vehicleParameter:getVehicle()
-                elseif job.vehicle then
-                    vehicle = job.vehicle
-                end
+                local vehicle = jobVehicle
 
                 if vehicle then
                     local vehicleName = (vehicle.getFullName and vehicle:getFullName())
@@ -468,7 +460,82 @@ function WorkerSystem:getActiveWorkers(forBilling)
         end
     end
 
+    self:_addAutoDriveWorkers(workers, jobVehicles, playerFarmId, forBilling)
+
     return workers
+end
+
+--- The vehicle of an AI job: field-work jobs carry it on vehicleParameter, custom job types
+--- may set job.vehicle directly.
+function WorkerSystem._jobVehicle(job)
+    if job.vehicleParameter and job.vehicleParameter.getVehicle then
+        return job.vehicleParameter:getVehicle()
+    elseif job.vehicle then
+        return job.vehicle
+    end
+    return nil
+end
+
+--- True when AutoDrive (a mod outside the suite, read softly) is driving this vehicle. The state
+--- belongs to `vehicle.ad.stateModule`; a trailed harvester shares the tractor's `ad` table
+--- (AutoDrive's onPostAttachImplement), so only the vehicle the state module names is the driver.
+--- Any error from the other mod reads as "not driving".
+function WorkerSystem._isAutoDriveDriver(vehicle)
+    local ad = vehicle ~= nil and vehicle.ad or nil
+    local state = type(ad) == "table" and ad.stateModule or nil
+    if type(state) ~= "table" or type(state.isActive) ~= "function" then
+        return false
+    end
+    if state.vehicle ~= vehicle then
+        return false   -- not the vehicle the state module names (or a version that does not say): never guess
+    end
+    local ok, active = pcall(state.isActive, state)
+    return ok and active == true
+end
+
+--- WC-AD (R-155): an AutoDrive driver is a helper too. AutoDrive starts no AI job; it adds its own
+--- fee to the vehicle's OWNER farm (MoneyType.AI, which the addMoney hook drops), so the driver bills
+--- that farm, as that fee did. Rules, the same as for AI jobs: no farm, the spectator and other
+--- invalid farms are skipped; on a machine with a real farm another farm's driver is skipped, except
+--- for billing on a multiplayer server (WC-T1). A vehicle with a running AI job belongs to that job,
+--- so AutoDrive on it never bills twice (AutoDrive refuses to start on such a vehicle, and hands over
+--- before it starts an AI job: probed in game 2026-12-05). The row has no job: no skill factor, and the
+--- roster is not read for it (no AI job start event binds a worker to it), so no level or fatigue and no
+--- roster name; it bills the base rate with the night and rain premiums and the ProStaffCoOp factor.
+--- A driver bills for every hour AutoDrive is active on the vehicle, moving or waiting (the same rule
+--- as an AI job that waits). One case stays mixed: hours that an AI job accrued on the same vehicle
+--- earlier in the same day settle under the same row, priced as that job's worker.
+--- Hourly is the only cost mode (WC-T2), so there is no mode to gate on.
+function WorkerSystem:_addAutoDriveWorkers(workers, jobVehicles, playerFarmId, forBilling)
+    local vehicleSystem = g_currentMission and g_currentMission.vehicleSystem
+    local vehicles = vehicleSystem and vehicleSystem.vehicles
+    if type(vehicles) ~= "table" then
+        return
+    end
+    for _, vehicle in ipairs(vehicles) do
+        if vehicle.ad ~= nil and not jobVehicles[vehicle] and WorkerSystem._isAutoDriveDriver(vehicle) then
+            local farmId = nil
+            if vehicle.getOwnerFarmId then
+                local ok, id = pcall(vehicle.getOwnerFarmId, vehicle)
+                if ok then farmId = id end
+            end
+            if self:_isRealFarmId(farmId)
+                and not (self:_isRealFarmId(playerFarmId) and farmId ~= playerFarmId)
+                and not (forBilling and not self:_listenHostBillsFarm(farmId)) then
+                local vehicleName = (vehicle.getFullName and vehicle:getFullName())
+                                 or (vehicle.getName and vehicle:getName())
+                local name = vehicleName or "AutoDrive driver"
+                table.insert(workers, {
+                    vehicle     = vehicle,
+                    job         = nil,
+                    autoDrive   = true,
+                    name        = name,
+                    vehicleName = vehicleName,
+                    farmId      = farmId,
+                })
+            end
+        end
+    end
 end
 
 --- Estimated wage bill for the current settlement period (UI display only).
@@ -488,7 +555,7 @@ function WorkerSystem:getEstimatedIntervalCost(workerCount)
 
     for _, w in ipairs(workers) do
         local vehicleId    = tostring(w.vehicle)
-        local rosterWorker = self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId])
+        local rosterWorker = not w.autoDrive and self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId]) or nil
         total = total + self:calculateLaborCost(w, intervalHours, 0, rosterWorker)
     end
 
@@ -867,7 +934,7 @@ function WorkerSystem:update(dt)
         -- Phase 3: remember which roster worker this vehicle maps to while the
         -- binding still exists, so the wage pipeline can apply level/fatigue even
         -- at the final (dismissed) settlement after the job ended and unbound it.
-        if self.roster then
+        if self.roster and not worker.autoDrive then
             local rw = self.roster:getWorkerByVehicle(vehicleId)
             if rw then
                 self.workerRosterUuid[vehicleId] = rw.uuid
@@ -937,7 +1004,7 @@ function WorkerSystem:processWorkerPayments(silent)
             local hoursWorked = self.workerHours[vehicleId]
 
             if hoursWorked > 0 then
-                local rosterWorker = self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId])
+                local rosterWorker = not worker.autoDrive and self.roster and self.roster:getWorker(self.workerRosterUuid[vehicleId]) or nil
                 local wage = self:calculateLaborCost(worker, hoursWorked, 0, rosterWorker,
                     self:_accruedWorkTimeFactor(vehicleId, hoursWorked))
 

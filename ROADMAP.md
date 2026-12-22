@@ -155,3 +155,9 @@
 - [x] Tests: `WC-console_roster_commands_test.lua` (48 rows, from the console through both real transports to the server's roster; 24 fail with the `development` sources); mutation battery `tools/test/mutate_wc_console_roster_commands.py`, 12 of 12 killed. The benches that load or sit beside the changed file pass (305 rows); the whole suite was not rerun.
 - [~] Not proved: in game, a real multiplayer session.
 - [ ] `WorkerCostsHire` already used the command API, but it reads the recruit pool from this machine's own roster object, which on a client is not the host's pool, so a name lookup there does not match the host's candidates. Not part of this change.
+
+## 2026-12-19: AutoDrive drivers bill the farm that owns the vehicle (R-155, decided on #165)
+
+- [x] An AutoDrive driver was free: AutoDrive's own fee (the game's helper money type, to the vehicle's owner farm) is dropped by the Worker Costs hook, and only AI jobs were listed as helpers. Now a vehicle whose AutoDrive state is active, with no running AI job on it, bills the base rate for each real hour, to the farm that owns the vehicle. The night and rain premiums and the ProStaffCoOp factor apply as for any helper; there is no roster worker, so no level discount or fatigue surcharge. Hourly is the only cost mode left, so the "hourly mode only" rule needs no gate.
+- [x] Tests: `WC-AD-autodrive_billing_test.lua` (37 rows; 23 fail with the `development` `WorkerSystem.lua`); mutation battery `tools/test/mutate_wc_ad_autodrive_billing.py`, 18 of 18 killed; full suite 618 rows pass.
+- [~] Not proved: a real multiplayer session with a second farm; AutoDrive versions other than the one installed on the test machine.

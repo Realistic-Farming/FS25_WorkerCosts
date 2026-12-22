@@ -13,6 +13,25 @@ the repo's git history and README.
 
 ## [Unreleased]
 
+## [2.4.0.0] - 2026-12-22
+
+### Changed
+- **Helpers bill the operating hour.** A helper is billed for each real hour that its job runs, settled at midnight on the game calendar. Before, a helper was billed 0.5 hours for each game day, so the same job cost more at a higher time scale.
+- **No overtime.** Helpers no longer bill an overtime premium: a helper bills the same rate for every operating hour.
+- **Night and rain premiums** apply only to the hours a helper works at night or in the rain, not to the whole day.
+- **The Per Hectare cost mode is removed.** It never charged anything. A save that used it now bills helpers by the hour and shows one notice.
+- The roster worker file shows what changes a worker's wage: the skill discount and the fatigue surcharge, each with its sign.
+
+### Added
+- **AutoDrive drivers cost wages.** An AutoDrive driver bills the farm that owns the vehicle, at the base rate, for each real hour that AutoDrive is active.
+
+### Fixed
+- Wages that a helper worked before midnight are no longer lost when you save, quit and load before midnight.
+- On a listen server, the AI helpers of every farm cost wages, not only the helpers of the host's farm.
+- A neighbour's field work from NPC Favor no longer bills wages to the farm that the job borrows.
+- A wage book that fails to save no longer stops the rest of the game save, and the `WorkerCostsTestMonthlySalary` console command, which broke the wage book until the game was reloaded, is removed.
+- Multiplayer: a farm member without the right to hire helpers can no longer hire, fire, assign, unassign, mark as Trusted or refresh the recruit pool, and the Hire and Fire buttons on the Esc page are hidden from them. The `WorkerCostsAssign`, `WorkerCostsUnassign` and `WorkerCostsFire` console commands now work from a multiplayer client and need the same right.
+
 ## [2.3.0.1] - 2026-10-15
 
 > **This is not a final release.** It gives everyone, testers and players, new or returning, everything we have built so far, so nobody has to wait on an old version any longer. The Realistic Farming suite is far from done: we are still building and expanding every mod, and completing it could take months, possibly a year. Expect changes and rough edges along the way, and please report anything that looks wrong.
